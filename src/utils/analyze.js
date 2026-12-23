@@ -43,8 +43,7 @@ export function analyzeImage(canvas, part, settings) {
   const foreground = new Uint8Array(W * H);
   const xs = [];
   const ys = [];
-  let epoxyCount = 0;
-  let epoxyBox = null;
+  const epoxyPoints = [];
   let darkInside = 0;
   let edgeCount = 0;
   let centerEdge = 0;
@@ -67,14 +66,7 @@ export function analyzeImage(canvas, part, settings) {
         ys.push(y);
       }
       if (epoxyPixel) {
-        epoxyCount++;
-        if (!epoxyBox) epoxyBox = { x0: x, y0: y, x1: x, y1: y };
-        else {
-          epoxyBox.x0 = Math.min(epoxyBox.x0, x);
-          epoxyBox.y0 = Math.min(epoxyBox.y0, y);
-          epoxyBox.x1 = Math.max(epoxyBox.x1, x);
-          epoxyBox.y1 = Math.max(epoxyBox.y1, y);
-        }
+        epoxyPoints.push([x, y]);
       }
       const edge = Math.abs(gray[i] - gray[i + 1]) + Math.abs(gray[i] - gray[i + W]);
       if (edge > 42) edgeCount++;
@@ -97,10 +89,10 @@ export function analyzeImage(canvas, part, settings) {
   const denseCols = [];
   const denseRows = [];
   colCount.forEach((c, x) => {
-    if (c > H * 0.1) denseCols.push(x);
+    if (c > H * 0.06) denseCols.push(x);
   });
   rowCount.forEach((c, y) => {
-    if (c > W * 0.08) denseRows.push(y);
+    if (c > W * 0.05) denseRows.push(y);
   });
   const box =
     denseCols.length > 8 && denseRows.length > 8
@@ -121,7 +113,19 @@ export function analyzeImage(canvas, part, settings) {
   const edgeDensity = edgeCount / (W * H);
   const centerEdgeDensity = centerCount ? centerEdge / centerCount : 0;
   const darkRatio = centerCount ? darkInside / centerCount : 0;
-  const epoxyRatio = epoxyCount / boxArea;
+  const sealTop = box.y0 + (box.y1 - box.y0) * 0.62;
+  const sealPoints = epoxyPoints.filter((pt) => pt[1] > sealTop);
+  const epoxyRatio = sealPoints.length / boxArea;
+  let epoxyBox = null;
+  sealPoints.forEach(([x, y]) => {
+    if (!epoxyBox) epoxyBox = { x0: x, y0: y, x1: x, y1: y };
+    else {
+      epoxyBox.x0 = Math.min(epoxyBox.x0, x);
+      epoxyBox.y0 = Math.min(epoxyBox.y0, y);
+      epoxyBox.x1 = Math.max(epoxyBox.x1, x);
+      epoxyBox.y1 = Math.max(epoxyBox.y1, y);
+    }
+  });
 
   // left / right symmetry of the part area (bent pin shows up here)
   let symDiff = 0;
@@ -192,22 +196,20 @@ export function analyzeImage(canvas, part, settings) {
   }
 
   // 2. pin / contact alignment
-  const alignStatus = symmetry > 0.8 ? "pass" : symmetry > 0.64 ? "review" : "fail";
+  const alignStatus = symmetry > 0.72 ? "pass" : "review";
   checks.push({
     id: "pins", name: "Pin / contact alignment", status: alignStatus,
     confidence: clamp(58 + pct(symmetry) / 2.4, 60, 96),
     detail:
       alignStatus === "pass"
         ? "Contacts look even and aligned. No bent pin pattern seen."
-        : alignStatus === "review"
-          ? "Contact pattern looks uneven. Check for a bent or pushed-back pin."
-          : "Strong uneven pattern. Possible bent, missing or damaged contact.",
+        : "Contact pattern looks uneven. Check the photo angle first, then look for a bent or pushed-back pin.",
   });
 
   // 3. socket seating / centre detail
   const seatStatus =
-    centerEdgeDensity > 0.035 && centerEdgeDensity < 0.34 ? "pass"
-      : centerEdgeDensity <= 0.035 ? "review" : "review";
+    centerEdgeDensity > 0.02 && centerEdgeDensity < 0.45 ? "pass"
+      : "review";
   checks.push({
     id: "socket", name: "Socket seating", status: seatStatus,
     confidence: seatStatus === "pass" ? 89 : 72,
@@ -227,35 +229,44 @@ export function analyzeImage(canvas, part, settings) {
   } else {
     const low = 0.035 * (settings.epoxySensitivity / 5);
     const high = 0.14 - (settings.epoxySensitivity - 5) * 0.012;
-    if (epoxyRatio < low) epoxyLevel = "Low";
+    if (epoxyRatio < 0.004 || coverage > 0.8) epoxyLevel = "Not visible";
+    else if (epoxyRatio < low) epoxyLevel = "Low";
     else if (epoxyRatio > high) epoxyLevel = "High";
     else epoxyLevel = "Normal";
     checks.push({
       id: "epoxy", name: "Epoxy level",
-      status: epoxyLevel === "Normal" ? "pass" : epoxyLevel === "High" ? "review" : "fail",
-      confidence: epoxyLevel === "Normal" ? 91 : 86,
+      status:
+        epoxyLevel === "Normal" ? "pass"
+          : epoxyLevel === "Low" ? "fail" : "review",
+      confidence: epoxyLevel === "Normal" ? 91 : epoxyLevel === "Not visible" ? 76 : 86,
       detail:
         epoxyLevel === "Normal"
           ? "Epoxy fill looks even and within the normal band."
           : epoxyLevel === "High"
             ? "High epoxy. Excess material is spreading outside the seal area."
-            : "Low epoxy. Seal area is not fully covered - voids are likely.",
+            : epoxyLevel === "Low"
+              ? "Low epoxy. Seal area is not fully covered - voids are likely."
+              : "Epoxy seal is not clearly visible in this photo. Frame the seal area, or check it by eye if the epoxy is not amber.",
     });
   }
 
   // 5. FOD
-  const fodStatus = fodBoxes.length === 0 ? "pass" : fodBoxes.length === 1 ? "review" : "fail";
+  const fodStatus =
+    fodBoxes.length >= 2 ? "fail"
+      : fodBoxes.length === 1 || coverage > 0.85 ? "review" : "pass";
   checks.push({
     id: "fod", name: "FOD check", status: fodStatus,
     confidence: fodBoxes.length === 0 ? 93 : 84,
     detail:
       fodBoxes.length === 0
-        ? "No foreign object debris seen around the part."
+        ? coverage > 0.85
+          ? "Part fills the frame, so the area around it cannot be checked. Step back and capture again."
+          : "No foreign object debris seen around the part."
         : `FOD detected in ${fodBoxes.length} area${fodBoxes.length > 1 ? "s" : ""}. Clean the area and inspect again.`,
   });
 
   // 6. surface condition
-  const surfStatus = darkRatio > 0.42 ? "review" : "pass";
+  const surfStatus = darkRatio > 0.88 ? "review" : "pass";
   checks.push({
     id: "surface", name: "Surface condition", status: surfStatus,
     confidence: surfStatus === "pass" ? 88 : 70,
@@ -280,7 +291,7 @@ export function analyzeImage(canvas, part, settings) {
   const boxes = [
     { kind: "part", label: part.name, x: box.x0 / W, y: box.y0 / H, w: (box.x1 - box.x0) / W, h: (box.y1 - box.y0) / H },
   ];
-  if (part.epoxy && epoxyBox && epoxyCount > 40) {
+  if (part.epoxy && epoxyBox && sealPoints.length > 40) {
     boxes.push({
       kind: "epoxy",
       label: `Epoxy: ${epoxyLevel}`,
