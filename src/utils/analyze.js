@@ -245,8 +245,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
         count <= boxArea * 0.05 &&
         w >= 4 &&
         h >= 4 &&
-        w / h >= 0.45 &&
-        w / h <= 2.2 &&
+        w / h >= 0.55 &&
+        w / h <= 1.9 &&
         count / (w * h) >= 0.42
       ) {
         blobs.push({ kind, cx: sumX / count, cy: sumY / count, area: count });
