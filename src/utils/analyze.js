@@ -88,12 +88,34 @@ export function analyzeImage(canvas, part, settings) {
 
   xs.sort((a, b) => a - b);
   ys.sort((a, b) => a - b);
-  const box = {
-    x0: percentile(xs, 0.015),
-    x1: percentile(xs, 0.985),
-    y0: percentile(ys, 0.015),
-    y1: percentile(ys, 0.985),
-  };
+  // Part box from dense rows/columns, so loose debris in the corners
+  // does not stretch the box and hide itself.
+  const colCount = new Array(W).fill(0);
+  const rowCount = new Array(H).fill(0);
+  xs.forEach((x) => colCount[x]++);
+  ys.forEach((y) => rowCount[y]++);
+  const denseCols = [];
+  const denseRows = [];
+  colCount.forEach((c, x) => {
+    if (c > H * 0.1) denseCols.push(x);
+  });
+  rowCount.forEach((c, y) => {
+    if (c > W * 0.08) denseRows.push(y);
+  });
+  const box =
+    denseCols.length > 8 && denseRows.length > 8
+      ? {
+          x0: denseCols[0],
+          x1: denseCols[denseCols.length - 1],
+          y0: denseRows[0],
+          y1: denseRows[denseRows.length - 1],
+        }
+      : {
+          x0: percentile(xs, 0.015),
+          x1: percentile(xs, 0.985),
+          y0: percentile(ys, 0.015),
+          y1: percentile(ys, 0.985),
+        };
   const boxArea = Math.max(1, (box.x1 - box.x0) * (box.y1 - box.y0));
   const coverage = boxArea / (W * H);
   const edgeDensity = edgeCount / (W * H);
@@ -128,9 +150,10 @@ export function analyzeImage(canvas, part, settings) {
       const cx = (rx + 0.5) * cw;
       const cy = (ry + 0.5) * ch;
       const inside =
-        cx > box.x0 - cw * 1.15 && cx < box.x1 + cw * 1.15 &&
-        cy > box.y0 - ch * 1.15 && cy < box.y1 + ch * 1.15;
-      if (inside) continue;
+        cx > box.x0 - cw * 0.6 && cx < box.x1 + cw * 0.6 &&
+        cy > box.y0 - ch * 0.6 && cy < box.y1 + ch * 0.6;
+      const cableExit = cx > box.x0 && cx < box.x1 && cy > box.y1;
+      if (inside || cableExit) continue;
       let solid = 0;
       for (let y = Math.floor(ry * ch); y < (ry + 1) * ch; y++) {
         for (let x = Math.floor(rx * cw); x < (rx + 1) * cw; x++) {
