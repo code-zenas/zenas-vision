@@ -12,7 +12,8 @@ disposition for the lot.
 ## Features
 
 - Operator sign-in screen
-- Live camera capture (front/back camera switch), photo upload, and demo
+- Live camera capture (front/back camera switch, zoom, tap to focus),
+  photo upload, and demo
   samples for trying the station without a part in hand
 - Part types: M-Series connector, cable assembly, pin contact, socket
   contact and connector housing
@@ -23,6 +24,8 @@ disposition for the lot.
   - Epoxy level - low, normal or high
   - FOD detection around the work area
   - Surface condition
+- Focus view: the background darkens and only the detected part stays
+  bright, with a crop-to-part re-check
 - Pass / review / fail result with confidence, plus accept, rework and
   reject disposition
 - Inspection history with filters, search and CSV export

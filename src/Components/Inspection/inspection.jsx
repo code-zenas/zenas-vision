@@ -41,6 +41,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [focusView, setFocusView] = useState(true);
+  const [zoom, setZoom] = useState(1);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -92,6 +94,13 @@ export default function Inspection({ history, settings, user, addRecord, toast }
         audio: false,
       });
       streamRef.current = stream;
+      const track = stream.getVideoTracks()[0];
+      if (track && track.applyConstraints) {
+        track
+          .applyConstraints({ advanced: [{ focusMode: "continuous" }] })
+          .catch(() => {});
+      }
+      setZoom(1);
       setCameraOn(true);
       setImageUrl("");
       setResult(null);
@@ -104,6 +113,27 @@ export default function Inspection({ history, settings, user, addRecord, toast }
         "Camera permission was blocked. Allow camera access in the browser, or upload a photo / use a demo sample."
       );
     }
+  };
+
+  const tapToFocus = (e) => {
+    if (!cameraOn || !streamRef.current) return;
+    const track = streamRef.current.getVideoTracks()[0];
+    if (!track || !track.getCapabilities || !track.applyConstraints) return;
+    const caps = track.getCapabilities();
+    if (!caps.focusMode || !caps.pointsOfInterest) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const point = {
+      x: (e.clientX - rect.left) / rect.width,
+      y: (e.clientY - rect.top) / rect.height,
+    };
+    track
+      .applyConstraints({
+        advanced: [{ focusMode: "single-shot", pointsOfInterest: [point] }],
+      })
+      .then(() =>
+        track.applyConstraints({ advanced: [{ focusMode: "continuous" }] })
+      )
+      .catch(() => {});
   };
 
   const setCaptured = (canvas, label) => {
@@ -120,15 +150,19 @@ export default function Inspection({ history, settings, user, addRecord, toast }
   const capture = () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
+    const cropW = Math.round(video.videoWidth / zoom);
+    const cropH = Math.round(video.videoHeight / zoom);
+    const cropX = Math.round((video.videoWidth - cropW) / 2);
+    const cropY = Math.round((video.videoHeight - cropH) / 2);
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = cropW;
+    canvas.height = cropH;
     const ctx = canvas.getContext("2d");
     if (settings.mirrorCamera) {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(video, 0, 0);
+    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
     stopCamera();
     setCaptured(canvas, "Camera capture");
   };
@@ -156,13 +190,14 @@ export default function Inspection({ history, settings, user, addRecord, toast }
     setCaptured(drawDemoSample(kind), `Demo sample - ${name}`);
   };
 
-  const runAnalysis = () => {
-    if (!canvasRef.current) return;
+  const runAnalysis = (canvas = canvasRef.current) => {
+    if (!canvas) return;
     setAnalyzing(true);
     setResult(null);
     setSaved(false);
+    setFocusView(true);
     setTimeout(() => {
-      const found = analyzeImage(canvasRef.current, part, settings);
+      const found = analyzeImage(canvas, part, settings);
       setResult(found);
       setDisposition(
         found.result === "pass" ? "Accepted" : found.result === "review" ? "Rework" : "Rejected"
@@ -170,6 +205,25 @@ export default function Inspection({ history, settings, user, addRecord, toast }
       setAnalyzing(false);
       if (settings.sound) beep(found.result === "pass");
     }, 1100);
+  };
+
+  const cropToPart = () => {
+    if (!result || !canvasRef.current) return;
+    const box = result.boxes.find((b) => b.kind === "part");
+    if (!box) return;
+    const src = canvasRef.current;
+    const padX = box.w * 0.1;
+    const padY = box.h * 0.1;
+    const x = Math.max(0, (box.x - padX) * src.width);
+    const y = Math.max(0, (box.y - padY) * src.height);
+    const w = Math.min(src.width - x, (box.w + padX * 2) * src.width);
+    const h = Math.min(src.height - y, (box.h + padY * 2) * src.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w);
+    canvas.height = Math.round(h);
+    canvas.getContext("2d").drawImage(src, x, y, w, h, 0, 0, canvas.width, canvas.height);
+    setCaptured(canvas, "Cropped to part");
+    runAnalysis(canvas);
   };
 
   const saveRecord = () => {
@@ -214,6 +268,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
   };
 
   const step = result ? 4 : imageUrl ? 3 : cameraOn ? 2 : 1;
+  const partBox = result ? result.boxes.find((b) => b.kind === "part") : null;
   const donut = (value, color, offset) => {
     const total = Math.max(1, stats.total);
     const len = (value / total) * 251.2;
@@ -296,6 +351,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
 
           <div
             className="viewport"
+            onClick={tapToFocus}
             style={{ aspectRatio: imageUrl ? `${imageSize.w} / ${imageSize.h}` : "16 / 10" }}
           >
             {cameraOn && (
@@ -304,7 +360,9 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                 autoPlay
                 playsInline
                 muted
-                className={settings.mirrorCamera ? "mirror" : ""}
+                style={{
+                  transform: `${settings.mirrorCamera ? "scaleX(-1) " : ""}scale(${zoom})`,
+                }}
               />
             )}
             {!cameraOn && imageUrl && <img src={imageUrl} alt="Captured part" />}
@@ -314,6 +372,23 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                 <strong>Place the part in the centre of the frame</strong>
                 <span>Good light, straight angle, whole part visible.</span>
               </div>
+            )}
+
+            {cameraOn && (
+              <span className="live-focus">
+                <em>Part area - tap to focus</em>
+              </span>
+            )}
+            {result && focusView && partBox && (
+              <span
+                className="part-focus"
+                style={{
+                  left: `${partBox.x * 100}%`,
+                  top: `${partBox.y * 100}%`,
+                  width: `${partBox.w * 100}%`,
+                  height: `${partBox.h * 100}%`,
+                }}
+              />
             )}
 
             <span className="corner tl" /><span className="corner tr" />
@@ -336,6 +411,21 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                 </span>
               ))}
           </div>
+
+          {cameraOn && (
+            <div className="zoom-row">
+              <span>Zoom</span>
+              <input
+                type="range"
+                min="1"
+                max="2.5"
+                step="0.1"
+                value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+              />
+              <output>{zoom.toFixed(1)}x</output>
+            </div>
+          )}
 
           {error && <p className="camera-error">{error}</p>}
 
@@ -373,11 +463,23 @@ export default function Inspection({ history, settings, user, addRecord, toast }
             <button
               className="btn primary"
               disabled={!imageUrl || analyzing}
-              onClick={runAnalysis}
+              onClick={() => runAnalysis()}
             >
               {analyzing ? "Checking..." : "Run inspection"}
             </button>
           </div>
+
+          {result && (
+            <div className="focus-actions">
+              <button className="btn small" onClick={() => setFocusView(!focusView)}>
+                Focus view: {focusView ? "On" : "Off"}
+              </button>
+              <button className="btn small" onClick={cropToPart}>
+                Crop to part and re-check
+              </button>
+              <span>Background is darkened so the part stands out.</span>
+            </div>
+          )}
 
           <div className="demo-row">
             <span>No part in hand? Try a demo sample:</span>
