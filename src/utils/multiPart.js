@@ -27,10 +27,10 @@ export function findParts(canvas) {
         Math.abs(data[i] - bg[0]) +
         Math.abs(data[i + 1] - bg[1]) +
         Math.abs(data[i + 2] - bg[2]);
-      if (diff > 95) {
+      if (diff > 70) {
         // grow a little so one part stays one piece
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) mask.add((y + dy) * W + (x + dx));
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) mask.add((y + dy) * W + (x + dx));
         }
       }
     }
@@ -81,8 +81,8 @@ export function findParts(canvas) {
         const a = boxes[i];
         const b = boxes[j];
         const overlap =
-          a.x0 <= b.x1 + 6 && b.x0 <= a.x1 + 6 &&
-          a.y0 <= b.y1 + 6 && b.y0 <= a.y1 + 6;
+          a.x0 <= b.x1 + 16 && b.x0 <= a.x1 + 16 &&
+          a.y0 <= b.y1 + 16 && b.y0 <= a.y1 + 16;
         if (overlap) {
           a.x0 = Math.min(a.x0, b.x0);
           a.y0 = Math.min(a.y0, b.y0);

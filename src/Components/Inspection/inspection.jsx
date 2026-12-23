@@ -663,7 +663,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
               <label className="multi-toggle full">
                 <div>
                   <strong>Multiple parts in one photo</strong>
-                  <span>Find and check every part in the frame at once.</span>
+                  <span>Find and check every part at once. Keep parts separated, not touching.</span>
                 </div>
                 <input
                   type="checkbox"

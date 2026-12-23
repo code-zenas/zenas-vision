@@ -187,8 +187,11 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
 
   const goldMask = new Set();
   const darkMask = new Set();
-  for (let y = core.y0; y < core.y1; y++) {
-    for (let x = core.x0; x < core.x1; x++) {
+  const faceX0 = core.x0 + (core.x1 - core.x0) * 0.07;
+  const faceX1 = core.x1 - (core.x1 - core.x0) * 0.07;
+  const faceY1 = core.y0 + (core.y1 - core.y0) * 0.82;
+  for (let y = core.y0; y < faceY1; y++) {
+    for (let x = Math.round(faceX0); x < faceX1; x++) {
       const i = y * W + x;
       const r = data[i * 4];
       const g = data[i * 4 + 1];
@@ -263,7 +266,9 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
-  contacts.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+  contacts.sort(
+    (a, b) => Math.round(a.cy / 18) - Math.round(b.cy / 18) || a.cx - b.cx
+  );
   const zoneOf = (c) => {
     const col = c.cx < box.x0 + (box.x1 - box.x0) / 3 ? "left"
       : c.cx > box.x0 + ((box.x1 - box.x0) * 2) / 3 ? "right" : "centre";
@@ -320,6 +325,11 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
   const shellBand = Math.max(6, Math.round((box.x1 - box.x0) * 0.16));
   const shellLeft = shellSide(box.x0, box.x0 + shellBand);
   const shellRight = shellSide(box.x1 - shellBand, box.x1);
+  if (coverage > 0.8) {
+    [shellLeft, shellRight].forEach((side) => {
+      if (side.label === "Dirty") side.label = "Check";
+    });
+  }
 
   const lowLight = brightness < 30;
   const blurry = edgeDensity < 0.005;
