@@ -548,3 +548,62 @@
   color: $muted;
   font-size: 0.9rem;
 }
+
+// numbered pin / socket markers
+.viewport .contact-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #1c1206;
+  background: #ffd166;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+
+  &.socket {
+    background: $cyan-300;
+    color: #04101f;
+  }
+}
+
+.contact-list {
+  margin-bottom: 15px;
+
+  .contact-list-title {
+    @include label;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .contact-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .contact-chip {
+    font-size: 0.8rem;
+    color: $muted;
+    border: 1px solid $line;
+    background: rgba(4, 13, 29, 0.55);
+    border-radius: 999px;
+    padding: 5px 10px;
+
+    strong {
+      color: #ffd166;
+    }
+  }
+}
+
+.flip-btn {
+  width: 100%;
+  margin-bottom: 11px;
+}

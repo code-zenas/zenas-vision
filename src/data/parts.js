@@ -37,6 +37,7 @@ export const DEMO_SAMPLES = [
   { id: "low-epoxy", name: "Low epoxy" },
   { id: "high-epoxy", name: "High epoxy" },
   { id: "fod", name: "FOD present" },
+  { id: "dirty-shell", name: "Dirty shell" },
 ];
 
 export const sampleHistory = () => {

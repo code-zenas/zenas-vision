@@ -23,14 +23,17 @@ export default function History({ history, clearHistory, toast }) {
   );
 
   const exportCsv = () => {
-    const head = "Time,Part,Result,Epoxy,FOD,Confidence,Lot,Work order,Operator,Disposition,Note";
+    const head = "Time,Part,Side,Result,Epoxy,FOD,Contacts,Shell L/R,Confidence,Lot,Work order,Operator,Disposition,Note";
     const lines = rows.map((h) =>
       [
         new Date(h.time).toLocaleString(),
         h.part,
+        h.side || "",
         h.result,
         h.epoxy,
         h.fod,
+        h.contacts ?? "",
+        h.shell || "",
         `${h.confidence}%`,
         h.lot,
         h.workOrder,
@@ -135,6 +138,13 @@ export default function History({ history, clearHistory, toast }) {
                     </td>
                     <td>
                       <strong>{h.part}</strong>
+                      <small>
+                        {h.side || "Front side"}
+                        {h.contacts !== undefined && h.contacts !== ""
+                          ? ` - ${h.contacts} contacts`
+                          : ""}
+                        {h.shell ? ` - shell ${h.shell}` : ""}
+                      </small>
                       {h.note && <small>{h.note}</small>}
                     </td>
                     <td>

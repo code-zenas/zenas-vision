@@ -30,6 +30,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
   const [lot, setLot] = useState("LOT-1042");
   const [workOrder, setWorkOrder] = useState("WO-5821");
   const [shift, setShift] = useState("2nd shift");
+  const [side, setSide] = useState("Front side");
+  const [expectedPins, setExpectedPins] = useState("");
   const [cameraOn, setCameraOn] = useState(false);
   const [facing, setFacing] = useState("environment");
   const [imageUrl, setImageUrl] = useState("");
@@ -197,7 +199,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
     setSaved(false);
     setFocusView(true);
     setTimeout(() => {
-      const found = analyzeImage(canvas, part, settings);
+      const found = analyzeImage(canvas, part, settings, expectedPins);
       setResult(found);
       setDisposition(
         found.result === "pass" ? "Accepted" : found.result === "review" ? "Rework" : "Rejected"
@@ -249,6 +251,9 @@ export default function Inspection({ history, settings, user, addRecord, toast }
       shift,
       operator: user,
       disposition,
+      side,
+      contacts: result.contacts ? result.contacts.length : 0,
+      shell: result.shell ? `${result.shell.left} / ${result.shell.right}` : "",
       note,
       sample: false,
       thumb,
@@ -396,6 +401,19 @@ export default function Inspection({ history, settings, user, addRecord, toast }
             {analyzing && <span className="scanline" />}
 
             {result &&
+              result.contacts &&
+              result.contacts.map((contact) => (
+                <span
+                  key={contact.label}
+                  className={`contact-marker ${contact.kind}`}
+                  style={{ left: `${contact.x * 100}%`, top: `${contact.y * 100}%` }}
+                  title={`${contact.label} - ${contact.kind}, ${contact.zone}`}
+                >
+                  {contact.label}
+                </span>
+              ))}
+
+            {result &&
               result.boxes.map((box, i) => (
                 <span
                   key={i}
@@ -516,6 +534,24 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                 <span>Work order</span>
                 <input value={workOrder} onChange={(e) => setWorkOrder(e.target.value)} />
               </label>
+              <label className="field">
+                <span>Part side</span>
+                <select value={side} onChange={(e) => setSide(e.target.value)}>
+                  <option>Front side</option>
+                  <option>Back side</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Expected pins</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="200"
+                  value={expectedPins}
+                  onChange={(e) => setExpectedPins(e.target.value)}
+                  placeholder="Optional"
+                />
+              </label>
               <label className="field full">
                 <span>Shift</span>
                 <select value={shift} onChange={(e) => setShift(e.target.value)}>
@@ -565,9 +601,39 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                     <span>FOD</span>
                     <strong>{result.fodCount ? `Detected (${result.fodCount})` : "Clear"}</strong>
                   </div>
+                  <div>
+                    <span>Contacts</span>
+                    <strong>
+                      {result.contacts ? result.contacts.length : 0}
+                      {result.contacts
+                        ? ` (${result.pinCount} pin / ${result.socketCount} socket)`
+                        : ""}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Shell L / R</span>
+                    <strong>
+                      {result.shell ? `${result.shell.left} / ${result.shell.right}` : "-"}
+                    </strong>
+                  </div>
                   <div><span>Confidence</span><strong>{result.confidence}%</strong></div>
                   <div><span>Sharpness</span><strong>{result.metrics.sharpness}%</strong></div>
                 </div>
+
+                {result.contacts && result.contacts.length > 0 && (
+                  <div className="contact-list">
+                    <span className="contact-list-title">
+                      Contact positions ({side.toLowerCase()})
+                    </span>
+                    <div className="contact-chips">
+                      {result.contacts.map((contact) => (
+                        <span key={contact.label} className="contact-chip">
+                          <strong>{contact.label}</strong> {contact.kind} - {contact.zone}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <label className="field">
                   <span>Operator note</span>
@@ -599,6 +665,17 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                     Reject
                   </button>
                 </div>
+
+                <button
+                  className="btn flip-btn"
+                  onClick={() => {
+                    setSide(side === "Front side" ? "Back side" : "Front side");
+                    nextPart();
+                    toast("Flip the part over and capture the other side.");
+                  }}
+                >
+                  Flip part - check {side === "Front side" ? "back" : "front"} side
+                </button>
 
                 <div className="save-row">
                   <button className="btn primary" disabled={saved} onClick={saveRecord}>

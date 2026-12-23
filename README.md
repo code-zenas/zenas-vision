@@ -19,11 +19,15 @@ disposition for the lot.
   contact and connector housing
 - Image checks with on-screen detection boxes:
   - Part identification and framing
+  - Pin / socket count with numbered position markers (P1, P2, ...)
+    and an optional expected pin count
   - Pin / contact alignment
   - Socket seating
   - Epoxy level - low, normal or high
+  - Shell cleanliness - left side and right side separately
   - FOD detection around the work area
-  - Surface condition
+- Front side / back side workflow, so both sides of the part are
+  checked and recorded
 - Focus view: the background darkens and only the detected part stays
   bright, with a crop-to-part re-check
 - Pass / review / fail result with confidence, plus accept, rework and
@@ -38,8 +42,8 @@ disposition for the lot.
 - Username: `zenas`
 - Password: `zenas`
 
-Demo samples are built in: good part, low epoxy, high epoxy and FOD
-present. Open the inspection page and pick one under the camera.
+Demo samples are built in: good part, low epoxy, high epoxy, FOD
+present and dirty shell. Open the inspection page and pick one under the camera.
 
 ## Run locally
 

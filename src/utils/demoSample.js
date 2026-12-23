@@ -135,6 +135,34 @@ export function drawDemoSample(kind) {
     epoxy(556, 432, 44, 18);
   }
 
+  if (kind === "dirty-shell") {
+    // dirt smudges and scratches on both shell edges
+    const smudge = (x, y, rx, ry) => {
+      ctx.fillStyle = "rgba(12,10,8,0.72)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    smudge(312, 220, 30, 52);
+    smudge(300, 330, 24, 44);
+    smudge(648, 240, 30, 56);
+    smudge(656, 350, 22, 40);
+    ctx.strokeStyle = "rgba(230,240,255,0.85)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(292, 180);
+    ctx.lineTo(330, 300);
+    ctx.moveTo(668, 190);
+    ctx.lineTo(632, 320);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(20,16,10,0.8)";
+    [[318, 270], [306, 386], [642, 300], [650, 180]].forEach(([x, y]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
   if (kind === "fod") {
     // wire clipping, metal shavings and dust near the part
     ctx.strokeStyle = "#d7e5f5";

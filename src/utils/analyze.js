@@ -11,7 +11,7 @@ function percentile(sorted, p) {
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 }
 
-export function analyzeImage(canvas, part, settings) {
+export function analyzeImage(canvas, part, settings, expectedPins = 0) {
   const W = 360;
   const H = Math.max(120, Math.round((canvas.height / canvas.width) * W));
   const work = document.createElement("canvas");
@@ -44,7 +44,6 @@ export function analyzeImage(canvas, part, settings) {
   const xs = [];
   const ys = [];
   const epoxyPoints = [];
-  let darkInside = 0;
   let edgeCount = 0;
   let centerEdge = 0;
   let centerCount = 0;
@@ -73,7 +72,6 @@ export function analyzeImage(canvas, part, settings) {
       if (x > W * 0.34 && x < W * 0.66 && y > H * 0.3 && y < H * 0.72) {
         centerCount++;
         if (edge > 42) centerEdge++;
-        if (gray[i] < 34) darkInside++;
       }
     }
   }
@@ -112,7 +110,6 @@ export function analyzeImage(canvas, part, settings) {
   const coverage = boxArea / (W * H);
   const edgeDensity = edgeCount / (W * H);
   const centerEdgeDensity = centerCount ? centerEdge / centerCount : 0;
-  const darkRatio = centerCount ? darkInside / centerCount : 0;
   const sealTop = box.y0 + (box.y1 - box.y0) * 0.62;
   const sealPoints = epoxyPoints.filter((pt) => pt[1] > sealTop);
   const epoxyRatio = sealPoints.length / boxArea;
@@ -170,6 +167,162 @@ export function analyzeImage(canvas, part, settings) {
     }
   }
 
+  // --- pin / socket contacts -------------------------------------------
+  // Dense core of the part, so debris around it is not counted as contacts.
+  const coreCols = [];
+  const coreRows = [];
+  colCount.forEach((c, x) => {
+    if (c > H * 0.18) coreCols.push(x);
+  });
+  rowCount.forEach((c, y) => {
+    if (c > W * 0.14) coreRows.push(y);
+  });
+  const core =
+    coreCols.length > 8 && coreRows.length > 8
+      ? {
+          x0: coreCols[0],
+          x1: coreCols[coreCols.length - 1],
+          y0: coreRows[0],
+          y1: coreRows[coreRows.length - 1],
+        }
+      : box;
+
+  const goldMask = new Set();
+  const darkMask = new Set();
+  for (let y = core.y0; y < core.y1; y++) {
+    for (let x = core.x0; x < core.x1; x++) {
+      const i = y * W + x;
+      const r = data[i * 4];
+      const g = data[i * 4 + 1];
+      const b = data[i * 4 + 2];
+      if (r > 105 && g > 70 && b < 165 && r > b + 35 && g > b + 12) {
+        // dilate a little so shiny fragments of one pin join together
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) goldMask.add((y + dy) * W + (x + dx));
+        }
+      }
+      if (gray[i] < 32) darkMask.add(i);
+    }
+  }
+
+  const findBlobs = (mask, kind) => {
+    const seen = new Set();
+    const blobs = [];
+    mask.forEach((start) => {
+      if (seen.has(start)) return;
+      const stack = [start];
+      seen.add(start);
+      let count = 0;
+      let sumX = 0;
+      let sumY = 0;
+      let minX = W;
+      let maxX = 0;
+      let minY = H;
+      let maxY = 0;
+      while (stack.length) {
+        const cur = stack.pop();
+        const cx = cur % W;
+        const cy = Math.floor(cur / W);
+        count++;
+        sumX += cx;
+        sumY += cy;
+        minX = Math.min(minX, cx);
+        maxX = Math.max(maxX, cx);
+        minY = Math.min(minY, cy);
+        maxY = Math.max(maxY, cy);
+        [cur + 1, cur - 1, cur + W, cur - W].forEach((next) => {
+          if (mask.has(next) && !seen.has(next)) {
+            seen.add(next);
+            stack.push(next);
+          }
+        });
+      }
+      const w = maxX - minX + 1;
+      const h = maxY - minY + 1;
+      if (
+        count >= 9 &&
+        count <= boxArea * 0.05 &&
+        w >= 4 &&
+        h >= 4 &&
+        w / h >= 0.45 &&
+        w / h <= 2.2 &&
+        count / (w * h) >= 0.42
+      ) {
+        blobs.push({ kind, cx: sumX / count, cy: sumY / count, area: count });
+      }
+    });
+    return blobs;
+  };
+
+  const contactCandidates = [
+    ...findBlobs(goldMask, "pin"),
+    ...findBlobs(darkMask, "socket"),
+  ].sort((a, b) => b.area - a.area);
+  const contacts = [];
+  contactCandidates.forEach((c) => {
+    const duplicate = contacts.some(
+      (f) => Math.abs(c.cx - f.cx) < 10 && Math.abs(c.cy - f.cy) < 10
+    );
+    if (!duplicate && contacts.length < 40) contacts.push(c);
+  });
+  contacts.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+  const zoneOf = (c) => {
+    const col = c.cx < box.x0 + (box.x1 - box.x0) / 3 ? "left"
+      : c.cx > box.x0 + ((box.x1 - box.x0) * 2) / 3 ? "right" : "centre";
+    const row = c.cy < box.y0 + (box.y1 - box.y0) / 3 ? "top"
+      : c.cy > box.y0 + ((box.y1 - box.y0) * 2) / 3 ? "bottom" : "middle";
+    return row === "middle" && col === "centre" ? "centre" : `${row}-${col}`;
+  };
+  const contactList = contacts.map((c, i) => ({
+    label: `P${i + 1}`,
+    kind: c.kind,
+    x: c.cx / W,
+    y: c.cy / H,
+    zone: zoneOf(c),
+  }));
+  const pinCount = contacts.filter((c) => c.kind === "pin").length;
+  const socketCount = contacts.length - pinCount;
+
+  // --- shell cleanliness, left and right edge bands ----------------------
+  const shellSide = (x0, x1) => {
+    const y1 = box.y0 + (box.y1 - box.y0) * 0.72;
+    let n = 0;
+    let sumR = 0;
+    let sumG = 0;
+    let sumB = 0;
+    for (let y = box.y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * W + x) * 4;
+        sumR += data[i];
+        sumG += data[i + 1];
+        sumB += data[i + 2];
+        n++;
+      }
+    }
+    if (!n) return { spotRatio: 0, status: "review", label: "Check" };
+    const mean = [sumR / n, sumG / n, sumB / n];
+    let spots = 0;
+    for (let y = box.y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * W + x) * 4;
+        const diff =
+          Math.abs(data[i] - mean[0]) +
+          Math.abs(data[i + 1] - mean[1]) +
+          Math.abs(data[i + 2] - mean[2]);
+        if (diff > 110) spots++;
+      }
+    }
+    const spotRatio = spots / n;
+    return {
+      spotRatio,
+      status: spotRatio < 0.12 ? "pass" : "review",
+      label: spotRatio < 0.12 ? "Clean" : spotRatio < 0.3 ? "Check" : "Dirty",
+    };
+  };
+  const shellBand = Math.max(6, Math.round((box.x1 - box.x0) * 0.16));
+  const shellLeft = shellSide(box.x0, box.x0 + shellBand);
+  const shellRight = shellSide(box.x1 - shellBand, box.x1);
+
   const lowLight = brightness < 30;
   const blurry = edgeDensity < 0.005;
   const checks = [];
@@ -195,7 +348,26 @@ export function analyzeImage(canvas, part, settings) {
     });
   }
 
-  // 2. pin / contact alignment
+  // 2. pin / socket count and positions
+  const expected = Number(expectedPins) || 0;
+  const countStatus =
+    contacts.length === 0 ? "review"
+      : expected && contacts.length !== expected ? "review" : "pass";
+  checks.push({
+    id: "contacts", name: "Pins / contacts found", status: countStatus,
+    confidence: contacts.length ? 84 : 62,
+    detail:
+      contacts.length === 0
+        ? "No pins or sockets could be picked out. Move closer, straighten the angle and add light."
+        : `${contacts.length} contacts detected (${pinCount} pins, ${socketCount} sockets), marked P1-P${contacts.length} on the image.` +
+          (expected
+            ? contacts.length === expected
+              ? ` Matches the expected ${expected}.`
+              : ` Expected ${expected} - check for a missing, extra or hidden contact.`
+            : " Set the expected pin count in Job setup to check for missing contacts."),
+  });
+
+  // 3. pin / contact alignment
   const alignStatus = symmetry > 0.72 ? "pass" : "review";
   checks.push({
     id: "pins", name: "Pin / contact alignment", status: alignStatus,
@@ -206,7 +378,7 @@ export function analyzeImage(canvas, part, settings) {
         : "Contact pattern looks uneven. Check the photo angle first, then look for a bent or pushed-back pin.",
   });
 
-  // 3. socket seating / centre detail
+  // 4. socket seating / centre detail
   const seatStatus =
     centerEdgeDensity > 0.02 && centerEdgeDensity < 0.45 ? "pass"
       : "review";
@@ -219,7 +391,7 @@ export function analyzeImage(canvas, part, settings) {
         : "Centre detail is not clear. Confirm every socket is fully seated.",
   });
 
-  // 4. epoxy level
+  // 5. epoxy level
   let epoxyLevel = "N/A";
   if (!part.epoxy) {
     checks.push({
@@ -250,7 +422,7 @@ export function analyzeImage(canvas, part, settings) {
     });
   }
 
-  // 5. FOD
+  // 6. FOD
   const fodStatus =
     fodBoxes.length >= 2 ? "fail"
       : fodBoxes.length === 1 || coverage > 0.85 ? "review" : "pass";
@@ -265,15 +437,21 @@ export function analyzeImage(canvas, part, settings) {
         : `FOD detected in ${fodBoxes.length} area${fodBoxes.length > 1 ? "s" : ""}. Clean the area and inspect again.`,
   });
 
-  // 6. surface condition
-  const surfStatus = darkRatio > 0.88 ? "review" : "pass";
-  checks.push({
-    id: "surface", name: "Surface condition", status: surfStatus,
-    confidence: surfStatus === "pass" ? 88 : 70,
-    detail:
-      surfStatus === "pass"
-        ? "No heavy contamination, cracks or damage pattern seen."
-        : "Dark areas on the part. Check for contamination or damage.",
+  // 7. shell cleanliness, both sides
+  [
+    ["shell-left", "Shell - left side", shellLeft],
+    ["shell-right", "Shell - right side", shellRight],
+  ].forEach(([id, name, side]) => {
+    checks.push({
+      id, name, status: side.status,
+      confidence: side.status === "pass" ? 85 : 72,
+      detail:
+        side.label === "Clean"
+          ? "Shell edge looks clean. No heavy dirt, smudge or scratch pattern seen."
+          : side.label === "Check"
+            ? "Some marks on the shell edge. Wipe it and check by eye before release."
+            : "Shell edge looks dirty or marked. Clean the shell and inspect again.",
+    });
   });
 
   const result = checks.some((c) => c.status === "fail")
@@ -306,6 +484,10 @@ export function analyzeImage(canvas, part, settings) {
     confidence,
     epoxyLevel,
     fodCount: fodBoxes.length,
+    contacts: contactList,
+    pinCount,
+    socketCount,
+    shell: { left: shellLeft.label, right: shellRight.label },
     checks,
     boxes,
     metrics: {

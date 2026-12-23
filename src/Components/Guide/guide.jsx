@@ -36,6 +36,14 @@ function Diagram({ kind }) {
         </g>
       ))}
       {epoxy}
+      {kind === "dirty-shell" && (
+        <g fill="rgba(12,10,8,0.75)">
+          <ellipse cx="50" cy="58" rx="9" ry="17" />
+          <ellipse cx="48" cy="92" rx="7" ry="13" />
+          <ellipse cx="151" cy="62" rx="9" ry="18" />
+          <ellipse cx="153" cy="94" rx="7" ry="12" />
+        </g>
+      )}
       {kind === "fod" && (
         <g stroke="#e8f2ff" strokeWidth="3" fill="none">
           <path d="M18 118 Q38 100 54 120" />
@@ -87,6 +95,13 @@ const CARDS = [
     text: "One contact sits out of line with the rest. Confirm with a straight edge view - never force a bent pin back without instruction.",
   },
   {
+    kind: "dirty-shell",
+    title: "Dirty shell",
+    status: "review",
+    label: "Clean and re-check",
+    text: "Dirt, smudges or scratches on the left or right shell edge. Wipe the shell clean, then inspect that side again. Check both sides of the part.",
+  },
+  {
     kind: "good",
     title: "Socket not seated",
     status: "review",
@@ -100,6 +115,8 @@ const STEPS = [
   "Check the lot and work order on screen match the traveller in hand.",
   "Place one part at a time in the centre of the frame, straight angle, good light.",
   "Capture, run the inspection, and read every check - not only the final result.",
+  "Count the marked contacts (P1, P2, ...) against the expected pin count for the part.",
+  "Flip the part over and repeat on the back side - shell, epoxy and contacts, both sides.",
   "Accept, rework or reject. Add a note for anything unusual.",
   "Save the record before moving to the next part. Export the CSV at end of shift.",
 ];
