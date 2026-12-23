@@ -1,0 +1,530 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PART_TYPES, DEMO_SAMPLES } from "../../data/parts";
+import { analyzeImage } from "../../utils/analyze";
+import { drawDemoSample } from "../../utils/demoSample";
+import "./inspection.scss";
+
+const RESULT_TEXT = {
+  pass: "PASS",
+  review: "REVIEW",
+  fail: "FAIL",
+};
+
+function beep(ok) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = ok ? 880 : 330;
+    gain.gain.value = 0.06;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.16);
+  } catch (e) {
+    // sound is optional
+  }
+}
+
+export default function Inspection({ history, settings, user, addRecord, toast }) {
+  const [partId, setPartId] = useState("m-series");
+  const [lot, setLot] = useState("LOT-1042");
+  const [workOrder, setWorkOrder] = useState("WO-5821");
+  const [shift, setShift] = useState("2nd shift");
+  const [cameraOn, setCameraOn] = useState(false);
+  const [facing, setFacing] = useState("environment");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageSize, setImageSize] = useState({ w: 960, h: 600 });
+  const [source, setSource] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [result, setResult] = useState(null);
+  const [disposition, setDisposition] = useState("");
+  const [note, setNote] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const canvasRef = useRef(null);
+  const fileRef = useRef(null);
+
+  const part = PART_TYPES.find((p) => p.id === partId);
+
+  const stats = useMemo(() => {
+    const total = history.length;
+    const pass = history.filter((h) => h.result === "pass").length;
+    const review = history.filter((h) => h.result === "review").length;
+    const fail = history.filter((h) => h.result === "fail").length;
+    const fod = history.filter((h) => h.fod && h.fod !== "Clear").length;
+    const confidence = total
+      ? Math.round(history.reduce((s, h) => s + (h.confidence || 0), 0) / total)
+      : 0;
+    return {
+      total,
+      pass,
+      review,
+      fail,
+      fod,
+      confidence,
+      passRate: total ? Math.round((pass / total) * 100) : 0,
+    };
+  }, [history]);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOn(false);
+  };
+
+  useEffect(() => stopCamera, []);
+
+  const startCamera = async (mode = facing) => {
+    setError("");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError("Camera is not available in this browser. Upload a photo or use a demo sample.");
+      return;
+    }
+    try {
+      stopCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 800 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOn(true);
+      setImageUrl("");
+      setResult(null);
+      setSaved(false);
+      requestAnimationFrame(() => {
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      });
+    } catch (e) {
+      setError(
+        "Camera permission was blocked. Allow camera access in the browser, or upload a photo / use a demo sample."
+      );
+    }
+  };
+
+  const setCaptured = (canvas, label) => {
+    canvasRef.current = canvas;
+    setImageUrl(canvas.toDataURL("image/jpeg", 0.92));
+    setImageSize({ w: canvas.width, h: canvas.height });
+    setSource(label);
+    setResult(null);
+    setDisposition("");
+    setSaved(false);
+    setError("");
+  };
+
+  const capture = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (settings.mirrorCamera) {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0);
+    stopCamera();
+    setCaptured(canvas, "Camera capture");
+  };
+
+  const upload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1280 / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      stopCamera();
+      setCaptured(canvas, "Uploaded photo");
+    };
+    img.src = URL.createObjectURL(file);
+    e.target.value = "";
+  };
+
+  const loadDemo = (kind, name) => {
+    stopCamera();
+    setCaptured(drawDemoSample(kind), `Demo sample - ${name}`);
+  };
+
+  const runAnalysis = () => {
+    if (!canvasRef.current) return;
+    setAnalyzing(true);
+    setResult(null);
+    setSaved(false);
+    setTimeout(() => {
+      const found = analyzeImage(canvasRef.current, part, settings);
+      setResult(found);
+      setDisposition(
+        found.result === "pass" ? "Accepted" : found.result === "review" ? "Rework" : "Rejected"
+      );
+      setAnalyzing(false);
+      if (settings.sound) beep(found.result === "pass");
+    }, 1100);
+  };
+
+  const saveRecord = () => {
+    if (!result || saved) return;
+    let thumb = "";
+    if (canvasRef.current) {
+      const t = document.createElement("canvas");
+      t.width = 260;
+      t.height = Math.round((canvasRef.current.height / canvasRef.current.width) * 260);
+      t.getContext("2d").drawImage(canvasRef.current, 0, 0, t.width, t.height);
+      thumb = t.toDataURL("image/jpeg", 0.72);
+    }
+    addRecord({
+      id: `insp-${Date.now()}`,
+      time: new Date().toISOString(),
+      part: part.name,
+      result: result.result,
+      epoxy: result.epoxyLevel,
+      fod: result.fodCount ? `Detected (${result.fodCount})` : "Clear",
+      confidence: result.confidence,
+      lot,
+      workOrder,
+      shift,
+      operator: user,
+      disposition,
+      note,
+      sample: false,
+      thumb,
+    });
+    setSaved(true);
+    toast("Inspection saved to history.");
+  };
+
+  const nextPart = () => {
+    setImageUrl("");
+    setResult(null);
+    setDisposition("");
+    setNote("");
+    setSaved(false);
+    setSource("");
+    canvasRef.current = null;
+  };
+
+  const step = result ? 4 : imageUrl ? 3 : cameraOn ? 2 : 1;
+  const donut = (value, color, offset) => {
+    const total = Math.max(1, stats.total);
+    const len = (value / total) * 251.2;
+    return (
+      <circle
+        cx="50" cy="50" r="40" fill="none" stroke={color} strokeWidth="13"
+        strokeDasharray={`${len} 251.2`} strokeDashoffset={-offset}
+        transform="rotate(-90 50 50)"
+      />
+    );
+  };
+  const passLen = (stats.pass / Math.max(1, stats.total)) * 251.2;
+  const reviewLen = (stats.review / Math.max(1, stats.total)) * 251.2;
+
+  return (
+    <div className="inspection">
+      <div className="page-head">
+        <div>
+          <p className="kicker">Station 01 - Final vision</p>
+          <h1>Inspection</h1>
+          <p className="sub">
+            Capture the part, run the checks, then accept, rework or reject.
+            The system assists - the operator makes the final call.
+          </p>
+        </div>
+        <span className="pill info">{shift} - {user}</span>
+      </div>
+
+      <section className="kpis">
+        <div className="kpi">
+          <span>Inspected</span>
+          <strong>{stats.total}</strong>
+          <small>records on this device</small>
+        </div>
+        <div className="kpi">
+          <span>Pass rate</span>
+          <strong>{stats.passRate}%</strong>
+          <small>{stats.pass} passed</small>
+        </div>
+        <div className="kpi">
+          <span>Review / fail</span>
+          <strong>{stats.review + stats.fail}</strong>
+          <small>{stats.review} review - {stats.fail} fail</small>
+        </div>
+        <div className="kpi">
+          <span>FOD alerts</span>
+          <strong>{stats.fod}</strong>
+          <small>foreign object debris</small>
+        </div>
+        <div className="kpi donut-card">
+          <svg viewBox="0 0 100 100" className="donut" aria-label="Result mix">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(125,190,255,0.14)" strokeWidth="13" />
+            {donut(stats.pass, "#2fd48c", 0)}
+            {donut(stats.review, "#ffb340", passLen)}
+            {donut(stats.fail, "#ff5d6c", passLen + reviewLen)}
+          </svg>
+          <div>
+            <span>Result mix</span>
+            <small>Avg confidence {stats.confidence}%</small>
+          </div>
+        </div>
+      </section>
+
+      <ol className="steps">
+        {["Select part", "Capture image", "Run checks", "Disposition"].map((name, i) => (
+          <li key={name} className={step === i + 1 ? "active" : step > i + 1 ? "done" : ""}>
+            <span>{i + 1}</span> {name}
+          </li>
+        ))}
+      </ol>
+
+      <div className="work-grid">
+        <section className="panel camera-panel">
+          <div className="panel-head">
+            <h2>Camera</h2>
+            <span className={`pill ${cameraOn ? "pass" : imageUrl ? "info" : ""}`}>
+              {cameraOn ? "Live" : imageUrl ? source : "Ready"}
+            </span>
+          </div>
+
+          <div
+            className="viewport"
+            style={{ aspectRatio: imageUrl ? `${imageSize.w} / ${imageSize.h}` : "16 / 10" }}
+          >
+            {cameraOn && (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={settings.mirrorCamera ? "mirror" : ""}
+              />
+            )}
+            {!cameraOn && imageUrl && <img src={imageUrl} alt="Captured part" />}
+            {!cameraOn && !imageUrl && (
+              <div className="viewport-empty">
+                <div className="reticle" />
+                <strong>Place the part in the centre of the frame</strong>
+                <span>Good light, straight angle, whole part visible.</span>
+              </div>
+            )}
+
+            <span className="corner tl" /><span className="corner tr" />
+            <span className="corner bl" /><span className="corner br" />
+            {analyzing && <span className="scanline" />}
+
+            {result &&
+              result.boxes.map((box, i) => (
+                <span
+                  key={i}
+                  className={`detect-box ${box.kind}`}
+                  style={{
+                    left: `${box.x * 100}%`,
+                    top: `${box.y * 100}%`,
+                    width: `${box.w * 100}%`,
+                    height: `${box.h * 100}%`,
+                  }}
+                >
+                  <em>{box.label}</em>
+                </span>
+              ))}
+          </div>
+
+          {error && <p className="camera-error">{error}</p>}
+
+          <div className="camera-actions">
+            {!cameraOn ? (
+              <button className="btn primary" onClick={() => startCamera()}>
+                Open camera
+              </button>
+            ) : (
+              <>
+                <button className="btn primary" onClick={capture}>Capture photo</button>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const next = facing === "environment" ? "user" : "environment";
+                    setFacing(next);
+                    startCamera(next);
+                  }}
+                >
+                  Switch camera
+                </button>
+                <button className="btn" onClick={stopCamera}>Close</button>
+              </>
+            )}
+            <button className="btn" onClick={() => fileRef.current.click()}>
+              Upload photo
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={upload}
+            />
+            <button
+              className="btn primary"
+              disabled={!imageUrl || analyzing}
+              onClick={runAnalysis}
+            >
+              {analyzing ? "Checking..." : "Run inspection"}
+            </button>
+          </div>
+
+          <div className="demo-row">
+            <span>No part in hand? Try a demo sample:</span>
+            {DEMO_SAMPLES.map((s) => (
+              <button key={s.id} className="btn small" onClick={() => loadDemo(s.id, s.name)}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="side-column">
+          <section className="panel">
+            <div className="panel-head"><h2>Job setup</h2></div>
+            <div className="form-grid">
+              <label className="field full">
+                <span>Part type</span>
+                <select value={partId} onChange={(e) => setPartId(e.target.value)}>
+                  {PART_TYPES.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <p className="part-detail">{part.detail}</p>
+              <label className="field">
+                <span>Lot</span>
+                <input value={lot} onChange={(e) => setLot(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Work order</span>
+                <input value={workOrder} onChange={(e) => setWorkOrder(e.target.value)} />
+              </label>
+              <label className="field full">
+                <span>Shift</span>
+                <select value={shift} onChange={(e) => setShift(e.target.value)}>
+                  <option>1st shift</option>
+                  <option>2nd shift</option>
+                  <option>3rd shift</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section className="panel result-panel">
+            <div className="panel-head">
+              <h2>Result</h2>
+              {result && (
+                <span className={`pill ${result.result}`}>
+                  {RESULT_TEXT[result.result]} - {result.confidence}%
+                </span>
+              )}
+            </div>
+
+            {!result && !analyzing && (
+              <p className="empty-text">
+                Capture a part and run the inspection. Epoxy level, FOD,
+                pin alignment and socket seating will show here.
+              </p>
+            )}
+            {analyzing && <p className="empty-text">Checking the image...</p>}
+
+            {result && (
+              <>
+                <div className={`verdict ${result.result}`}>
+                  <strong>{RESULT_TEXT[result.result]}</strong>
+                  <span>
+                    {result.result === "pass" &&
+                      "All checks passed. Part is ready for the next step."}
+                    {result.result === "review" &&
+                      "One or more checks need a closer look before release."}
+                    {result.result === "fail" &&
+                      "A check failed. Do not release this part as-is."}
+                  </span>
+                </div>
+
+                <div className="quick-facts">
+                  <div><span>Epoxy</span><strong>{result.epoxyLevel}</strong></div>
+                  <div>
+                    <span>FOD</span>
+                    <strong>{result.fodCount ? `Detected (${result.fodCount})` : "Clear"}</strong>
+                  </div>
+                  <div><span>Confidence</span><strong>{result.confidence}%</strong></div>
+                  <div><span>Sharpness</span><strong>{result.metrics.sharpness}%</strong></div>
+                </div>
+
+                <label className="field">
+                  <span>Operator note</span>
+                  <textarea
+                    rows="2"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Optional note for this record"
+                  />
+                </label>
+
+                <div className="disposition">
+                  <button
+                    className={`btn good ${disposition === "Accepted" ? "selected" : ""}`}
+                    onClick={() => setDisposition("Accepted")}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    className={`btn warn ${disposition === "Rework" ? "selected" : ""}`}
+                    onClick={() => setDisposition("Rework")}
+                  >
+                    Rework
+                  </button>
+                  <button
+                    className={`btn bad ${disposition === "Rejected" ? "selected" : ""}`}
+                    onClick={() => setDisposition("Rejected")}
+                  >
+                    Reject
+                  </button>
+                </div>
+
+                <div className="save-row">
+                  <button className="btn primary" disabled={saved} onClick={saveRecord}>
+                    {saved ? "Saved" : "Save record"}
+                  </button>
+                  <button className="btn" onClick={nextPart}>Next part</button>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {result && (
+        <section className="checks">
+          {result.checks.map((check) => (
+            <article key={check.id} className={`check-card ${check.status}`}>
+              <div className="check-top">
+                <h3>{check.name}</h3>
+                <span className={`pill ${check.status}`}>
+                  {check.status === "pass" ? "Pass" : check.status === "review" ? "Review" : "Fail"}
+                </span>
+              </div>
+              <p>{check.detail}</p>
+              <div className="confidence">
+                <span style={{ width: `${check.confidence}%` }} />
+              </div>
+              <small>{check.confidence}% confidence</small>
+            </article>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

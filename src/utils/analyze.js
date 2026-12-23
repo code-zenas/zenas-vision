@@ -1,0 +1,280 @@
+// Browser based image checks for the inspection station.
+// This is a prototype assistant: it measures the captured image
+// (part area, symmetry, epoxy colour area, debris spots) and the
+// operator always makes the final call.
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const pct = (v) => Math.round(v * 100);
+
+function percentile(sorted, p) {
+  if (!sorted.length) return 0;
+  return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
+}
+
+export function analyzeImage(canvas, part, settings) {
+  const W = 360;
+  const H = Math.max(120, Math.round((canvas.height / canvas.width) * W));
+  const work = document.createElement("canvas");
+  work.width = W;
+  work.height = H;
+  const ctx = work.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(canvas, 0, 0, W, H);
+  const data = ctx.getImageData(0, 0, W, H).data;
+
+  const gray = new Float32Array(W * H);
+  let brightSum = 0;
+  for (let i = 0; i < W * H; i++) {
+    const r = data[i * 4];
+    const g = data[i * 4 + 1];
+    const b = data[i * 4 + 2];
+    gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    brightSum += gray[i];
+  }
+  const brightness = brightSum / (W * H);
+
+  // background colour from the four corners
+  const corner = (x, y) => {
+    const i = (y * W + x) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const corners = [corner(4, 4), corner(W - 5, 4), corner(4, H - 5), corner(W - 5, H - 5)];
+  const bg = [0, 1, 2].map((c) => corners.reduce((s, p) => s + p[c], 0) / 4);
+
+  const xs = [];
+  const ys = [];
+  let epoxyCount = 0;
+  let epoxyBox = null;
+  let darkInside = 0;
+  let edgeCount = 0;
+  let centerEdge = 0;
+  let centerCount = 0;
+
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const r = data[i * 4];
+      const g = data[i * 4 + 1];
+      const b = data[i * 4 + 2];
+      const diff = Math.abs(r - bg[0]) + Math.abs(g - bg[1]) + Math.abs(b - bg[2]);
+      if (diff > 95) {
+        xs.push(x);
+        ys.push(y);
+      }
+      // amber / brown epoxy colour
+      if (r > 105 && g > 45 && g < r * 0.84 && b < g * 0.68 && r - b > 68) {
+        epoxyCount++;
+        if (!epoxyBox) epoxyBox = { x0: x, y0: y, x1: x, y1: y };
+        else {
+          epoxyBox.x0 = Math.min(epoxyBox.x0, x);
+          epoxyBox.y0 = Math.min(epoxyBox.y0, y);
+          epoxyBox.x1 = Math.max(epoxyBox.x1, x);
+          epoxyBox.y1 = Math.max(epoxyBox.y1, y);
+        }
+      }
+      const edge = Math.abs(gray[i] - gray[i + 1]) + Math.abs(gray[i] - gray[i + W]);
+      if (edge > 42) edgeCount++;
+      if (x > W * 0.34 && x < W * 0.66 && y > H * 0.3 && y < H * 0.72) {
+        centerCount++;
+        if (edge > 42) centerEdge++;
+        if (gray[i] < 34) darkInside++;
+      }
+    }
+  }
+
+  xs.sort((a, b) => a - b);
+  ys.sort((a, b) => a - b);
+  const box = {
+    x0: percentile(xs, 0.015),
+    x1: percentile(xs, 0.985),
+    y0: percentile(ys, 0.015),
+    y1: percentile(ys, 0.985),
+  };
+  const boxArea = Math.max(1, (box.x1 - box.x0) * (box.y1 - box.y0));
+  const coverage = boxArea / (W * H);
+  const edgeDensity = edgeCount / (W * H);
+  const centerEdgeDensity = centerCount ? centerEdge / centerCount : 0;
+  const darkRatio = centerCount ? darkInside / centerCount : 0;
+  const epoxyRatio = epoxyCount / boxArea;
+
+  // left / right symmetry of the part area (bent pin shows up here)
+  let symDiff = 0;
+  let symCount = 0;
+  const midX = (box.x0 + box.x1) / 2;
+  for (let y = box.y0; y < box.y1; y += 2) {
+    for (let x = box.x0; x < midX; x += 2) {
+      const mirror = Math.round(midX + (midX - x));
+      if (mirror < W) {
+        symDiff += Math.abs(gray[y * W + x] - gray[y * W + mirror]);
+        symCount++;
+      }
+    }
+  }
+  const symmetry = symCount ? clamp(1 - symDiff / symCount / 95, 0, 1) : 0;
+
+  // debris spots: busy cells outside the main part area
+  const fodBoxes = [];
+  const cols = 18;
+  const rows = 12;
+  const cw = W / cols;
+  const ch = H / rows;
+  const fodLimit = 21 - settings.fodSensitivity * 1.5; // higher setting = stricter
+  for (let ry = 0; ry < rows; ry++) {
+    for (let rx = 0; rx < cols; rx++) {
+      const cx = (rx + 0.5) * cw;
+      const cy = (ry + 0.5) * ch;
+      const inside =
+        cx > box.x0 - cw * 0.6 && cx < box.x1 + cw * 0.6 &&
+        cy > box.y0 - ch * 0.6 && cy < box.y1 + ch * 0.6;
+      if (inside) continue;
+      let busy = 0;
+      let total = 0;
+      for (let y = Math.floor(ry * ch) + 1; y < (ry + 1) * ch - 1; y += 2) {
+        for (let x = Math.floor(rx * cw) + 1; x < (rx + 1) * cw - 1; x += 2) {
+          const i = y * W + x;
+          const edge = Math.abs(gray[i] - gray[i + 1]) + Math.abs(gray[i] - gray[i + W]);
+          if (edge > 55) busy++;
+          total++;
+        }
+      }
+      if (total && (busy / total) * 100 > fodLimit && fodBoxes.length < 5) {
+        fodBoxes.push({ x: rx / cols, y: ry / rows, w: 1 / cols, h: 1 / rows });
+      }
+    }
+  }
+
+  const lowLight = brightness < 42;
+  const blurry = edgeDensity < 0.012;
+  const checks = [];
+
+  // 1. part found / framing
+  if (coverage < 0.05) {
+    checks.push({
+      id: "part", name: "Part identification", status: "fail", confidence: 71,
+      detail: "No clear part found. Move the part into the centre of the frame.",
+    });
+  } else if (lowLight || blurry) {
+    checks.push({
+      id: "part", name: "Part identification", status: "review", confidence: 74,
+      detail: lowLight
+        ? "Part found, but the image is dark. Add light and capture again."
+        : "Part found, but the image looks soft. Hold steady and refocus.",
+    });
+  } else {
+    checks.push({
+      id: "part", name: "Part identification", status: "pass",
+      confidence: clamp(82 + pct(coverage) / 4, 82, 97),
+      detail: `${part.name} framed in view. Part covers ${pct(coverage)}% of the image.`,
+    });
+  }
+
+  // 2. pin / contact alignment
+  const alignStatus = symmetry > 0.8 ? "pass" : symmetry > 0.64 ? "review" : "fail";
+  checks.push({
+    id: "pins", name: "Pin / contact alignment", status: alignStatus,
+    confidence: clamp(58 + pct(symmetry) / 2.4, 60, 96),
+    detail:
+      alignStatus === "pass"
+        ? "Contacts look even and aligned. No bent pin pattern seen."
+        : alignStatus === "review"
+          ? "Contact pattern looks uneven. Check for a bent or pushed-back pin."
+          : "Strong uneven pattern. Possible bent, missing or damaged contact.",
+  });
+
+  // 3. socket seating / centre detail
+  const seatStatus =
+    centerEdgeDensity > 0.035 && centerEdgeDensity < 0.34 ? "pass"
+      : centerEdgeDensity <= 0.035 ? "review" : "review";
+  checks.push({
+    id: "socket", name: "Socket seating", status: seatStatus,
+    confidence: seatStatus === "pass" ? 89 : 72,
+    detail:
+      seatStatus === "pass"
+        ? "Socket openings and centre detail are clear and seated."
+        : "Centre detail is not clear. Confirm every socket is fully seated.",
+  });
+
+  // 4. epoxy level
+  let epoxyLevel = "N/A";
+  if (!part.epoxy) {
+    checks.push({
+      id: "epoxy", name: "Epoxy level", status: "pass", confidence: 95,
+      detail: "Epoxy is not used on this part type.",
+    });
+  } else {
+    const low = 0.02 * (settings.epoxySensitivity / 5);
+    const high = 0.082 - (settings.epoxySensitivity - 5) * 0.006;
+    if (epoxyRatio < low) epoxyLevel = "Low";
+    else if (epoxyRatio > high) epoxyLevel = "High";
+    else epoxyLevel = "Normal";
+    checks.push({
+      id: "epoxy", name: "Epoxy level",
+      status: epoxyLevel === "Normal" ? "pass" : epoxyLevel === "High" ? "review" : "fail",
+      confidence: epoxyLevel === "Normal" ? 91 : 86,
+      detail:
+        epoxyLevel === "Normal"
+          ? "Epoxy fill looks even and within the normal band."
+          : epoxyLevel === "High"
+            ? "High epoxy. Excess material is spreading outside the seal area."
+            : "Low epoxy. Seal area is not fully covered - voids are likely.",
+    });
+  }
+
+  // 5. FOD
+  const fodStatus = fodBoxes.length === 0 ? "pass" : fodBoxes.length === 1 ? "review" : "fail";
+  checks.push({
+    id: "fod", name: "FOD check", status: fodStatus,
+    confidence: fodBoxes.length === 0 ? 93 : 84,
+    detail:
+      fodBoxes.length === 0
+        ? "No foreign object debris seen around the part."
+        : `FOD detected in ${fodBoxes.length} area${fodBoxes.length > 1 ? "s" : ""}. Clean the area and inspect again.`,
+  });
+
+  // 6. surface condition
+  const surfStatus = darkRatio > 0.42 ? "review" : "pass";
+  checks.push({
+    id: "surface", name: "Surface condition", status: surfStatus,
+    confidence: surfStatus === "pass" ? 88 : 70,
+    detail:
+      surfStatus === "pass"
+        ? "No heavy contamination, cracks or damage pattern seen."
+        : "Dark areas on the part. Check for contamination or damage.",
+  });
+
+  const result = checks.some((c) => c.status === "fail")
+    ? "fail"
+    : checks.some((c) => c.status === "review")
+      ? "review"
+      : "pass";
+  const confidence = Math.round(
+    checks.reduce((s, c) => s + c.confidence, 0) / checks.length
+  );
+
+  const boxes = [
+    { kind: "part", label: part.name, x: box.x0 / W, y: box.y0 / H, w: (box.x1 - box.x0) / W, h: (box.y1 - box.y0) / H },
+  ];
+  if (part.epoxy && epoxyBox && epoxyCount > 40) {
+    boxes.push({
+      kind: "epoxy",
+      label: `Epoxy: ${epoxyLevel}`,
+      x: epoxyBox.x0 / W, y: epoxyBox.y0 / H,
+      w: (epoxyBox.x1 - epoxyBox.x0) / W, h: (epoxyBox.y1 - epoxyBox.y0) / H,
+    });
+  }
+  fodBoxes.forEach((b) => boxes.push({ kind: "fod", label: "FOD", ...b }));
+
+  return {
+    result,
+    confidence,
+    epoxyLevel,
+    fodCount: fodBoxes.length,
+    checks,
+    boxes,
+    metrics: {
+      brightness: Math.round(brightness),
+      sharpness: pct(edgeDensity),
+      coverage: pct(coverage),
+      symmetry: pct(symmetry),
+    },
+  };
+}
