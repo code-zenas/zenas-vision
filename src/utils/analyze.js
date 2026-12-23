@@ -40,6 +40,7 @@ export function analyzeImage(canvas, part, settings) {
   const corners = [corner(4, 4), corner(W - 5, 4), corner(4, H - 5), corner(W - 5, H - 5)];
   const bg = [0, 1, 2].map((c) => corners.reduce((s, p) => s + p[c], 0) / 4);
 
+  const foreground = new Uint8Array(W * H);
   const xs = [];
   const ys = [];
   let epoxyCount = 0;
@@ -56,12 +57,16 @@ export function analyzeImage(canvas, part, settings) {
       const g = data[i * 4 + 1];
       const b = data[i * 4 + 2];
       const diff = Math.abs(r - bg[0]) + Math.abs(g - bg[1]) + Math.abs(b - bg[2]);
+      // amber / brown epoxy colour (deeper amber than the gold pins)
+      const epoxyPixel =
+        r > 105 && g > 45 && g < r * 0.74 && b < g * 0.68 && r - b > 68;
       if (diff > 95) {
+        // epoxy overflow is part of the part, not debris
+        if (!epoxyPixel) foreground[i] = 1;
         xs.push(x);
         ys.push(y);
       }
-      // amber / brown epoxy colour
-      if (r > 105 && g > 45 && g < r * 0.84 && b < g * 0.68 && r - b > 68) {
+      if (epoxyPixel) {
         epoxyCount++;
         if (!epoxyBox) epoxyBox = { x0: x, y0: y, x1: x, y1: y };
         else {
@@ -111,13 +116,13 @@ export function analyzeImage(canvas, part, settings) {
   }
   const symmetry = symCount ? clamp(1 - symDiff / symCount / 95, 0, 1) : 0;
 
-  // debris spots: busy cells outside the main part area
+  // debris spots: solid objects outside the main part area
   const fodBoxes = [];
   const cols = 18;
   const rows = 12;
   const cw = W / cols;
   const ch = H / rows;
-  const fodLimit = 21 - settings.fodSensitivity * 1.5; // higher setting = stricter
+  const fodLimit = 34 - settings.fodSensitivity * 2.6; // higher setting = stricter
   for (let ry = 0; ry < rows; ry++) {
     for (let rx = 0; rx < cols; rx++) {
       const cx = (rx + 0.5) * cw;
@@ -126,24 +131,20 @@ export function analyzeImage(canvas, part, settings) {
         cx > box.x0 - cw * 0.6 && cx < box.x1 + cw * 0.6 &&
         cy > box.y0 - ch * 0.6 && cy < box.y1 + ch * 0.6;
       if (inside) continue;
-      let busy = 0;
-      let total = 0;
-      for (let y = Math.floor(ry * ch) + 1; y < (ry + 1) * ch - 1; y += 2) {
-        for (let x = Math.floor(rx * cw) + 1; x < (rx + 1) * cw - 1; x += 2) {
-          const i = y * W + x;
-          const edge = Math.abs(gray[i] - gray[i + 1]) + Math.abs(gray[i] - gray[i + W]);
-          if (edge > 55) busy++;
-          total++;
+      let solid = 0;
+      for (let y = Math.floor(ry * ch); y < (ry + 1) * ch; y++) {
+        for (let x = Math.floor(rx * cw); x < (rx + 1) * cw; x++) {
+          if (foreground[y * W + x]) solid++;
         }
       }
-      if (total && (busy / total) * 100 > fodLimit && fodBoxes.length < 5) {
+      if (solid > fodLimit && fodBoxes.length < 5) {
         fodBoxes.push({ x: rx / cols, y: ry / rows, w: 1 / cols, h: 1 / rows });
       }
     }
   }
 
-  const lowLight = brightness < 42;
-  const blurry = edgeDensity < 0.012;
+  const lowLight = brightness < 30;
+  const blurry = edgeDensity < 0.005;
   const checks = [];
 
   // 1. part found / framing
@@ -201,8 +202,8 @@ export function analyzeImage(canvas, part, settings) {
       detail: "Epoxy is not used on this part type.",
     });
   } else {
-    const low = 0.02 * (settings.epoxySensitivity / 5);
-    const high = 0.082 - (settings.epoxySensitivity - 5) * 0.006;
+    const low = 0.035 * (settings.epoxySensitivity / 5);
+    const high = 0.14 - (settings.epoxySensitivity - 5) * 0.012;
     if (epoxyRatio < low) epoxyLevel = "Low";
     else if (epoxyRatio > high) epoxyLevel = "High";
     else epoxyLevel = "Normal";
