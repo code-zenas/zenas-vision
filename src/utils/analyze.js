@@ -128,8 +128,8 @@ export function analyzeImage(canvas, part, settings) {
       const cx = (rx + 0.5) * cw;
       const cy = (ry + 0.5) * ch;
       const inside =
-        cx > box.x0 - cw * 0.6 && cx < box.x1 + cw * 0.6 &&
-        cy > box.y0 - ch * 0.6 && cy < box.y1 + ch * 0.6;
+        cx > box.x0 - cw * 1.15 && cx < box.x1 + cw * 1.15 &&
+        cy > box.y0 - ch * 1.15 && cy < box.y1 + ch * 1.15;
       if (inside) continue;
       let solid = 0;
       for (let y = Math.floor(ry * ch); y < (ry + 1) * ch; y++) {
@@ -247,6 +247,9 @@ export function analyzeImage(canvas, part, settings) {
     : checks.some((c) => c.status === "review")
       ? "review"
       : "pass";
+  checks.forEach((c) => {
+    c.confidence = Math.round(c.confidence);
+  });
   const confidence = Math.round(
     checks.reduce((s, c) => s + c.confidence, 0) / checks.length
   );

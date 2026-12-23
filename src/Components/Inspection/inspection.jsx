@@ -477,7 +477,11 @@ export default function Inspection({ history, settings, user, addRecord, toast }
               <button className="btn small" onClick={cropToPart}>
                 Crop to part and re-check
               </button>
-              <span>Background is darkened so the part stands out.</span>
+              <span>
+                {focusView
+                  ? "Background is darkened so the part stands out."
+                  : "Focus view is off - full image shown."}
+              </span>
             </div>
           )}
 
