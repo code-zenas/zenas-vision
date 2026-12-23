@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import Login from "./Components/Login/login";
 import Shell from "./Components/Shell/shell";
 import Inspection from "./Components/Inspection/inspection";
+import History from "./Components/History/history";
+import Guide from "./Components/Guide/guide";
+import Settings from "./Components/Settings/settings";
 import { sampleHistory } from "./data/parts";
 
 const DEFAULT_SETTINGS = {
@@ -66,7 +69,7 @@ export default function App() {
           setView("inspection");
         }}
       >
-        {true && (
+        {view === "inspection" && (
           <Inspection
             history={history}
             settings={settings}
@@ -75,7 +78,18 @@ export default function App() {
             toast={toast}
           />
         )}
-                              </Shell>
+        {view === "history" && (
+          <History
+            history={history}
+            clearHistory={() => setHistory([])}
+            toast={toast}
+          />
+        )}
+        {view === "guide" && <Guide />}
+        {view === "settings" && (
+          <Settings settings={settings} setSettings={setSettings} toast={toast} />
+        )}
+      </Shell>
       {toastText && <div className="toast">{toastText}</div>}
     </>
   );

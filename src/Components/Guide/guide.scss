@@ -1,0 +1,73 @@
+@import "../../styles/variables";
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.guide-card {
+  padding: 18px;
+
+  .diagram {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid $line;
+    display: block;
+  }
+
+  .guide-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 15px 0 7px;
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+  }
+
+  p {
+    color: $muted;
+    line-height: 1.6;
+    margin: 0;
+  }
+}
+
+.standard {
+  h2 {
+    margin-top: 0;
+  }
+
+  ol {
+    color: $muted;
+    line-height: 1.75;
+    padding-left: 22px;
+    margin: 0;
+  }
+
+  .standard-note {
+    margin: 18px 0 0;
+    color: #ffd18a;
+    background: rgba(255, 179, 64, 0.1);
+    border: 1px solid rgba(255, 179, 64, 0.4);
+    border-radius: 13px;
+    padding: 14px 16px;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 1080px) {
+  .guide-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+}

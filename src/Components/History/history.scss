@@ -1,0 +1,100 @@
+@import "../../styles/variables";
+
+.history-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.history-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .search {
+    background: rgba(4, 13, 29, 0.75);
+    border: 1px solid $line;
+    border-radius: 12px;
+    color: $ink;
+    padding: 10px 14px;
+    outline: none;
+    min-width: 260px;
+
+    &:focus {
+      border-color: $blue-400;
+      box-shadow: 0 0 0 3px rgba(62, 166, 255, 0.22);
+    }
+  }
+}
+
+.table-panel {
+  padding: 8px 18px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 860px;
+
+  th {
+    @include label;
+    text-align: left;
+    padding: 15px 10px 11px;
+    border-bottom: 1px solid $line;
+  }
+
+  td {
+    padding: 13px 10px;
+    border-bottom: 1px solid rgba(125, 190, 255, 0.09);
+    color: $ink;
+    vertical-align: middle;
+
+    small {
+      display: block;
+      color: $faint;
+      margin-top: 3px;
+    }
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .thumb {
+    width: 74px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid $line;
+    display: block;
+
+    &.empty {
+      display: grid;
+      place-items: center;
+      color: $faint;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(16, 41, 74, 0.6);
+    }
+  }
+}
+
+.history-note {
+  color: $faint;
+  font-size: 0.9rem;
+  margin-top: 15px;
+}

@@ -1,0 +1,149 @@
+import "./guide.scss";
+
+// small drawings so a new operator can see what each result means
+function Diagram({ kind }) {
+  const epoxy =
+    kind === "low-epoxy" ? (
+      <>
+        <ellipse cx="86" cy="104" rx="17" ry="7" fill="#b96f16" />
+        <ellipse cx="122" cy="106" rx="13" ry="6" fill="#b96f16" />
+      </>
+    ) : kind === "high-epoxy" ? (
+      <>
+        <ellipse cx="100" cy="102" rx="62" ry="24" fill="#b96f16" />
+        <ellipse cx="52" cy="112" rx="28" ry="14" fill="#8a5410" />
+        <ellipse cx="150" cy="112" rx="28" ry="14" fill="#8a5410" />
+      </>
+    ) : (
+      <ellipse cx="100" cy="104" rx="44" ry="14" fill="#b96f16" />
+    );
+
+  return (
+    <svg viewBox="0 0 200 140" className="diagram" aria-hidden="true">
+      <rect x="0" y="0" width="200" height="140" rx="12" fill="#10294a" />
+      <rect x="88" y="104" width="24" height="36" rx="6" fill="#22344f" />
+      <rect x="42" y="30" width="116" height="78" rx="14" fill="#2c405f" stroke="#7dd7ff" strokeOpacity="0.45" />
+      <rect x="56" y="42" width="88" height="46" rx="9" fill="#16263f" />
+      {[68, 88, 108, 128].map((x, i) => (
+        <g key={x}>
+          <circle
+            cx={kind === "bent-pin" && i === 2 ? x + 7 : x}
+            cy={kind === "bent-pin" && i === 2 ? 60 : 56}
+            r="6"
+            fill="#d9a93f"
+          />
+          <circle cx={x} cy="78" r="7" fill="#0a1526" stroke="#c8d6e8" strokeWidth="2.4" />
+        </g>
+      ))}
+      {epoxy}
+      {kind === "fod" && (
+        <g stroke="#e8f2ff" strokeWidth="3" fill="none">
+          <path d="M18 118 Q38 100 54 120" />
+          <path d="M152 24 Q172 38 160 56" stroke="#ffb340" />
+        </g>
+      )}
+      {kind === "fod" &&
+        [[26, 34], [176, 108], [166, 82]].map(([x, y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="4.5" fill="#ff5d6c" />
+        ))}
+    </svg>
+  );
+}
+
+const CARDS = [
+  {
+    kind: "good",
+    title: "Good part",
+    status: "pass",
+    label: "Accept",
+    text: "Pins straight and even, sockets seated, epoxy fill even around the seal, work area clean.",
+  },
+  {
+    kind: "low-epoxy",
+    title: "Low epoxy",
+    status: "fail",
+    label: "Rework / reject",
+    text: "Seal area is patchy or open. Moisture and dust can get in. Do not release - send for rework per the work instruction.",
+  },
+  {
+    kind: "high-epoxy",
+    title: "High epoxy",
+    status: "review",
+    label: "Review",
+    text: "Excess epoxy is spreading outside the seal area or onto contacts. Clean-up or rework is needed before release.",
+  },
+  {
+    kind: "fod",
+    title: "FOD present",
+    status: "fail",
+    label: "Stop and clean",
+    text: "Wire clippings, shavings or loose material near the part. Remove the debris, check the part again, then re-inspect.",
+  },
+  {
+    kind: "bent-pin",
+    title: "Bent or uneven pin",
+    status: "review",
+    label: "Review",
+    text: "One contact sits out of line with the rest. Confirm with a straight edge view - never force a bent pin back without instruction.",
+  },
+  {
+    kind: "good",
+    title: "Socket not seated",
+    status: "review",
+    label: "Review",
+    text: "A socket sits high or its opening looks blocked. Confirm full seating and that the spring contact is visible and centred.",
+  },
+];
+
+const STEPS = [
+  "Clean the bench and remove any loose material before starting the lot.",
+  "Check the lot and work order on screen match the traveller in hand.",
+  "Place one part at a time in the centre of the frame, straight angle, good light.",
+  "Capture, run the inspection, and read every check - not only the final result.",
+  "Accept, rework or reject. Add a note for anything unusual.",
+  "Save the record before moving to the next part. Export the CSV at end of shift.",
+];
+
+export default function Guide() {
+  return (
+    <div className="guide">
+      <div className="page-head">
+        <div>
+          <p className="kicker">Reference</p>
+          <h1>Inspection guide</h1>
+          <p className="sub">
+            What each result looks like, and the standard steps for every
+            part at final vision.
+          </p>
+        </div>
+      </div>
+
+      <section className="guide-grid">
+        {CARDS.map((card) => (
+          <article key={card.title} className="guide-card panel">
+            <Diagram kind={card.kind} />
+            <div className="guide-top">
+              <h2>{card.title}</h2>
+              <span className={`pill ${card.status}`}>{card.label}</span>
+            </div>
+            <p>{card.text}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="panel standard">
+        <h2>Standard work - every part</h2>
+        <ol>
+          {STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <p className="standard-note">
+          This station is an inspection assistant. If the screen result and
+          your eyes disagree, trust the work instruction and ask the lead -
+          do not release a part you are unsure about.
+        </p>
+      </section>
+    </div>
+  );
+}
