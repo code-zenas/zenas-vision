@@ -202,7 +202,10 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
           for (let dx = -2; dx <= 2; dx++) goldMask.add((y + dy) * W + (x + dx));
         }
       }
-      if (gray[i] < 32) darkMask.add(i);
+      // dark dirt sits on the shell edge, sockets are more inside
+      const darkX0 = core.x0 + (core.x1 - core.x0) * 0.06;
+      const darkX1 = core.x1 - (core.x1 - core.x0) * 0.06;
+      if (gray[i] < 32 && x > darkX0 && x < darkX1) darkMask.add(i);
     }
   }
 
