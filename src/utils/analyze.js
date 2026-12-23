@@ -187,8 +187,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
 
   const goldMask = new Set();
   const darkMask = new Set();
-  const faceX0 = core.x0 + (core.x1 - core.x0) * 0.07;
-  const faceX1 = core.x1 - (core.x1 - core.x0) * 0.07;
+  const faceX0 = core.x0 + (core.x1 - core.x0) * 0.025;
+  const faceX1 = core.x1 - (core.x1 - core.x0) * 0.025;
   const faceY1 = core.y0 + (core.y1 - core.y0) * 0.82;
   for (let y = core.y0; y < faceY1; y++) {
     for (let x = Math.round(faceX0); x < faceX1; x++) {
