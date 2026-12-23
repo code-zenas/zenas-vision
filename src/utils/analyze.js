@@ -1,7 +1,5 @@
-// Browser based image checks for the inspection station.
-// This is a prototype assistant: it measures the captured image
-// (part area, symmetry, epoxy colour area, debris spots) and the
-// operator always makes the final call.
+// image checks for the inspection page
+// it only helps the operator, final call is always operator
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const pct = (v) => Math.round(v * 100);
@@ -78,8 +76,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
 
   xs.sort((a, b) => a - b);
   ys.sort((a, b) => a - b);
-  // Part box from dense rows/columns, so loose debris in the corners
-  // does not stretch the box and hide itself.
+  // part box from the busy rows and columns
+  // so loose dirt does not make the box big
   const colCount = new Array(W).fill(0);
   const rowCount = new Array(H).fill(0);
   xs.forEach((x) => colCount[x]++);
@@ -167,8 +165,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
     }
   }
 
-  // --- pin / socket contacts -------------------------------------------
-  // Dense core of the part, so debris around it is not counted as contacts.
+  // pin and socket contacts
+  // use the middle of the part so dirt is not counted as a pin
   const coreCols = [];
   const coreRows = [];
   colCount.forEach((c, x) => {
@@ -283,7 +281,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
   const pinCount = contacts.filter((c) => c.kind === "pin").length;
   const socketCount = contacts.length - pinCount;
 
-  // --- shell cleanliness, left and right edge bands ----------------------
+  // shell clean check, left and right side
   const shellSide = (x0, x1) => {
     const y1 = box.y0 + (box.y1 - box.y0) * 0.72;
     let n = 0;

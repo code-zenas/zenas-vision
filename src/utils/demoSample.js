@@ -1,5 +1,5 @@
-// Draws a sample connector on a canvas so the station can be
-// tried without a camera or a real part in hand.
+// sample connector drawing
+// for trying the page without a real part
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -11,7 +11,106 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// three small connectors in one photo, for multi part mode
+function drawMultiple() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1260;
+  canvas.height = 620;
+  const ctx = canvas.getContext("2d");
+
+  const bench = ctx.createLinearGradient(0, 0, 1260, 620);
+  bench.addColorStop(0, "#1a2a44");
+  bench.addColorStop(1, "#101c30");
+  ctx.fillStyle = bench;
+  ctx.fillRect(0, 0, 1260, 620);
+  ctx.strokeStyle = "rgba(125,190,255,0.07)";
+  for (let x = 0; x <= 1260; x += 48) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 620); ctx.stroke();
+  }
+  for (let y = 0; y <= 620; y += 48) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1260, y); ctx.stroke();
+  }
+
+  const onePart = (cx, epoxyKind, dirty) => {
+    // cable
+    ctx.fillStyle = "#22344f";
+    roundRect(ctx, cx - 32, 380, 64, 170, 14);
+    ctx.fill();
+    // shell
+    const shell = ctx.createLinearGradient(cx - 150, 150, cx + 150, 390);
+    shell.addColorStop(0, "#41597c");
+    shell.addColorStop(1, "#1d2f49");
+    ctx.fillStyle = shell;
+    roundRect(ctx, cx - 150, 150, 300, 240, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(160,210,255,0.5)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, cx - 150, 150, 300, 240, 28);
+    ctx.stroke();
+    // face
+    ctx.fillStyle = "#16263f";
+    roundRect(ctx, cx - 118, 182, 236, 142, 18);
+    ctx.fill();
+    // pins and sockets
+    for (let i = 0; i < 4; i++) {
+      const x = cx - 75 + i * 50;
+      ctx.fillStyle = "#d9a93f";
+      ctx.beginPath(); ctx.arc(x, 222, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath(); ctx.arc(x - 4, 218, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0a1526";
+      ctx.beginPath(); ctx.arc(x, 282, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#c8d6e8";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, 282, 12, 0, Math.PI * 2); ctx.stroke();
+    }
+    // epoxy at cable entry
+    const epoxy = (x, y, rx, ry) => {
+      const g = ctx.createRadialGradient(x - rx / 3, y - ry / 3, 4, x, y, rx);
+      g.addColorStop(0, "#e8a33d");
+      g.addColorStop(1, "#7c4708");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    if (epoxyKind === "low") {
+      epoxy(cx - 28, 378, 24, 9);
+      epoxy(cx + 30, 382, 18, 7);
+    } else {
+      epoxy(cx, 380, 82, 24);
+      epoxy(cx - 58, 386, 34, 14);
+      epoxy(cx + 58, 386, 34, 14);
+    }
+    if (dirty) {
+      ctx.fillStyle = "rgba(12,10,8,0.75)";
+      [[cx - 132, 220], [cx - 138, 320], [cx + 132, 240], [cx + 138, 330]].forEach(
+        ([x, y]) => {
+          ctx.beginPath();
+          ctx.ellipse(x, y, 20, 42, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      );
+    }
+  };
+
+  onePart(225, "normal", false);
+  onePart(630, "low", false);
+  onePart(1035, "normal", true);
+
+  // loose bits near the third part
+  ctx.fillStyle = "#e8f2ff";
+  [[842, 470], [880, 520], [1210, 480]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  return canvas;
+}
+
 export function drawDemoSample(kind) {
+  if (kind === "multiple") return drawMultiple();
   const canvas = document.createElement("canvas");
   canvas.width = 960;
   canvas.height = 600;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PART_TYPES, DEMO_SAMPLES } from "../../data/parts";
 import { analyzeImage } from "../../utils/analyze";
 import { drawDemoSample } from "../../utils/demoSample";
+import { findParts, cropPart } from "../../utils/multiPart";
 import "./inspection.scss";
 
 const RESULT_TEXT = {
@@ -32,6 +33,9 @@ export default function Inspection({ history, settings, user, addRecord, toast }
   const [shift, setShift] = useState("2nd shift");
   const [side, setSide] = useState("Front side");
   const [expectedPins, setExpectedPins] = useState("");
+  const [multiMode, setMultiMode] = useState(false);
+  const [multi, setMulti] = useState(null);
+  const [selectedPart, setSelectedPart] = useState(0);
   const [cameraOn, setCameraOn] = useState(false);
   const [facing, setFacing] = useState("environment");
   const [imageUrl, setImageUrl] = useState("");
@@ -143,6 +147,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
     setImageUrl(canvas.toDataURL("image/jpeg", 0.92));
     setImageSize({ w: canvas.width, h: canvas.height });
     setSource(label);
+    setMulti(null);
+    setSelectedPart(0);
     setResult(null);
     setDisposition("");
     setSaved(false);
@@ -189,6 +195,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
 
   const loadDemo = (kind, name) => {
     stopCamera();
+    if (kind === "multiple") setMultiMode(true);
     setCaptured(drawDemoSample(kind), `Demo sample - ${name}`);
   };
 
@@ -196,9 +203,38 @@ export default function Inspection({ history, settings, user, addRecord, toast }
     if (!canvas) return;
     setAnalyzing(true);
     setResult(null);
+    setMulti(null);
     setSaved(false);
     setFocusView(true);
     setTimeout(() => {
+      // many parts in one photo: check each part on its own
+      if (multiMode) {
+        const boxes = findParts(canvas);
+        if (boxes.length > 1) {
+          const parts = boxes.map((box, i) => ({
+            label: `Part ${i + 1}`,
+            box,
+            analysis: analyzeImage(cropPart(canvas, box), part, settings, expectedPins),
+          }));
+          setMulti(parts);
+          setSelectedPart(0);
+          setResult(parts[0].analysis);
+          setDisposition(
+            parts[0].analysis.result === "pass"
+              ? "Accepted"
+              : parts[0].analysis.result === "review"
+                ? "Rework"
+                : "Rejected"
+          );
+          setAnalyzing(false);
+          if (settings.sound) {
+            beep(parts.every((p) => p.analysis.result === "pass"));
+          }
+          toast(`${parts.length} parts found and checked.`);
+          return;
+        }
+        toast("Only one part found - checked as single part.");
+      }
       const found = analyzeImage(canvas, part, settings, expectedPins);
       setResult(found);
       setDisposition(
@@ -230,6 +266,40 @@ export default function Inspection({ history, settings, user, addRecord, toast }
 
   const saveRecord = () => {
     if (!result || saved) return;
+    if (multi) {
+      multi.forEach((p) => {
+        addRecord({
+          id: `insp-${Date.now()}-${p.label}`,
+          time: new Date().toISOString(),
+          part: `${part.name} - ${p.label} of ${multi.length}`,
+          result: p.analysis.result,
+          epoxy: p.analysis.epoxyLevel,
+          fod: p.analysis.fodCount ? `Detected (${p.analysis.fodCount})` : "Clear",
+          confidence: p.analysis.confidence,
+          lot,
+          workOrder,
+          shift,
+          operator: user,
+          disposition:
+            p.analysis.result === "pass"
+              ? "Accepted"
+              : p.analysis.result === "review"
+                ? "Rework"
+                : "Rejected",
+          side,
+          contacts: p.analysis.contacts ? p.analysis.contacts.length : 0,
+          shell: p.analysis.shell
+            ? `${p.analysis.shell.left} / ${p.analysis.shell.right}`
+            : "",
+          note,
+          sample: false,
+          thumb: "",
+        });
+      });
+      setSaved(true);
+      toast(`${multi.length} part records saved to history.`);
+      return;
+    }
     let thumb = "";
     if (canvasRef.current) {
       const t = document.createElement("canvas");
@@ -264,6 +334,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
 
   const nextPart = () => {
     setImageUrl("");
+    setMulti(null);
+    setSelectedPart(0);
     setResult(null);
     setDisposition("");
     setNote("");
@@ -384,7 +456,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                 <em>Part area - tap to focus</em>
               </span>
             )}
-            {result && focusView && partBox && (
+            {result && !multi && focusView && partBox && (
               <span
                 className="part-focus"
                 style={{
@@ -400,13 +472,46 @@ export default function Inspection({ history, settings, user, addRecord, toast }
             <span className="corner bl" /><span className="corner br" />
             {analyzing && <span className="scanline" />}
 
+            {multi &&
+              multi.map((p, i) => (
+                <span
+                  key={p.label}
+                  className={`multi-box ${p.analysis.result} ${
+                    i === selectedPart ? "selected" : ""
+                  }`}
+                  style={{
+                    left: `${p.box.x * 100}%`,
+                    top: `${p.box.y * 100}%`,
+                    width: `${p.box.w * 100}%`,
+                    height: `${p.box.h * 100}%`,
+                  }}
+                >
+                  <em>
+                    {p.label} - {RESULT_TEXT[p.analysis.result]}
+                  </em>
+                </span>
+              ))}
+
             {result &&
               result.contacts &&
               result.contacts.map((contact) => (
                 <span
                   key={contact.label}
                   className={`contact-marker ${contact.kind}`}
-                  style={{ left: `${contact.x * 100}%`, top: `${contact.y * 100}%` }}
+                  style={{
+                    left: `${
+                      (multi
+                        ? multi[selectedPart].box.x +
+                          contact.x * multi[selectedPart].box.w
+                        : contact.x) * 100
+                    }%`,
+                    top: `${
+                      (multi
+                        ? multi[selectedPart].box.y +
+                          contact.y * multi[selectedPart].box.h
+                        : contact.y) * 100
+                    }%`,
+                  }}
                   title={`${contact.label} - ${contact.kind}, ${contact.zone}`}
                 >
                   {contact.label}
@@ -414,6 +519,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
               ))}
 
             {result &&
+              !multi &&
               result.boxes.map((box, i) => (
                 <span
                   key={i}
@@ -492,9 +598,11 @@ export default function Inspection({ history, settings, user, addRecord, toast }
               <button className="btn small" onClick={() => setFocusView(!focusView)}>
                 Focus view: {focusView ? "On" : "Off"}
               </button>
-              <button className="btn small" onClick={cropToPart}>
-                Crop to part and re-check
-              </button>
+              {!multi && (
+                <button className="btn small" onClick={cropToPart}>
+                  Crop to part and re-check
+                </button>
+              )}
               <span>
                 {focusView
                   ? "Background is darkened so the part stands out."
@@ -552,6 +660,17 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                   placeholder="Optional"
                 />
               </label>
+              <label className="multi-toggle full">
+                <div>
+                  <strong>Multiple parts in one photo</strong>
+                  <span>Find and check every part in the frame at once.</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={multiMode}
+                  onChange={(e) => setMultiMode(e.target.checked)}
+                />
+              </label>
               <label className="field full">
                 <span>Shift</span>
                 <select value={shift} onChange={(e) => setShift(e.target.value)}>
@@ -583,6 +702,35 @@ export default function Inspection({ history, settings, user, addRecord, toast }
 
             {result && (
               <>
+                {multi && (
+                  <div className="multi-summary">
+                    <span className="multi-summary-title">
+                      {multi.length} parts checked - tap one to see its checks
+                    </span>
+                    <div className="multi-chips">
+                      {multi.map((p, i) => (
+                        <button
+                          key={p.label}
+                          className={`multi-chip ${p.analysis.result} ${
+                            i === selectedPart ? "selected" : ""
+                          }`}
+                          onClick={() => {
+                            setSelectedPart(i);
+                            setResult(p.analysis);
+                          }}
+                        >
+                          {p.label}
+                          <strong>{RESULT_TEXT[p.analysis.result]}</strong>
+                          <small>
+                            Epoxy {p.analysis.epoxyLevel} -{" "}
+                            {p.analysis.contacts ? p.analysis.contacts.length : 0} contacts
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className={`verdict ${result.result}`}>
                   <strong>{RESULT_TEXT[result.result]}</strong>
                   <span>

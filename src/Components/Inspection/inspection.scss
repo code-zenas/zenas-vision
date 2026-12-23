@@ -607,3 +607,116 @@
   width: 100%;
   margin-bottom: 11px;
 }
+
+// multi part mode
+.multi-toggle {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: rgba(4, 13, 29, 0.55);
+  border: 1px solid $line;
+  border-radius: 13px;
+  padding: 13px 15px;
+  cursor: pointer;
+
+  strong {
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  span {
+    color: $muted;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  input {
+    width: 22px;
+    height: 22px;
+    accent-color: $blue-500;
+    flex: none;
+  }
+}
+
+.viewport .multi-box {
+  position: absolute;
+  border: 2px solid $cyan-300;
+  border-radius: 12px;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(2, 8, 18, 0.28);
+
+  em {
+    position: absolute;
+    top: -28px;
+    left: -2px;
+    font-style: normal;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: #04101f;
+    background: $cyan-300;
+    border-radius: 7px;
+    padding: 4px 9px;
+    white-space: nowrap;
+  }
+
+  &.pass { border-color: $green; em { background: $green; } }
+  &.review { border-color: $amber; em { background: $amber; } }
+  &.fail { border-color: $red; em { background: $red; color: #fff; } }
+
+  &.selected {
+    border-width: 3px;
+    box-shadow:
+      0 0 0 9999px rgba(2, 8, 18, 0.34),
+      0 0 30px rgba(62, 166, 255, 0.5);
+  }
+}
+
+.multi-summary {
+  margin-bottom: 15px;
+
+  .multi-summary-title {
+    @include label;
+    display: block;
+    margin-bottom: 9px;
+  }
+
+  .multi-chips {
+    display: grid;
+    gap: 8px;
+  }
+
+  .multi-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    background: rgba(4, 13, 29, 0.55);
+    border: 1px solid $line;
+    border-radius: 13px;
+    padding: 11px 14px;
+    color: $ink;
+    font-weight: 650;
+
+    strong {
+      letter-spacing: 0.04em;
+    }
+
+    small {
+      color: $muted;
+      margin-left: auto;
+      text-align: right;
+    }
+
+    &.pass strong { color: #8df0c2; }
+    &.review strong { color: #ffd18a; }
+    &.fail strong { color: #ffabb3; }
+
+    &.selected {
+      border-color: rgba(125, 215, 255, 0.75);
+      outline: 1px solid rgba(125, 215, 255, 0.5);
+    }
+  }
+}

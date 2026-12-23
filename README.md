@@ -28,6 +28,8 @@ disposition for the lot.
   - FOD detection around the work area
 - Front side / back side workflow, so both sides of the part are
   checked and recorded
+- Multiple parts mode: many connectors in one photo, each part gets
+  its own box, verdict, epoxy, shell, FOD and pin count
 - Focus view: the background darkens and only the detected part stays
   bright, with a crop-to-part re-check
 - Pass / review / fail result with confidence, plus accept, rework and
@@ -43,7 +45,7 @@ disposition for the lot.
 - Password: `zenas`
 
 Demo samples are built in: good part, low epoxy, high epoxy, FOD
-present and dirty shell. Open the inspection page and pick one under the camera.
+present, dirty shell and multiple parts. Open the inspection page and pick one under the camera.
 
 ## Run locally
 
