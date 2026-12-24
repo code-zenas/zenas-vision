@@ -45,6 +45,10 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
     }
   });
   const [goldenScore, setGoldenScore] = useState(null);
+  const [cameras, setCameras] = useState([]);
+  const [cameraId, setCameraId] = useState("");
+  const [quality, setQuality] = useState("1080");
+  const [cameraInfo, setCameraInfo] = useState("");
   const [multiMode, setMultiMode] = useState(false);
   const [multi, setMulti] = useState(null);
   const [selectedPart, setSelectedPart] = useState(0);
@@ -101,7 +105,18 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
 
   useEffect(() => stopCamera, []);
 
-  const startCamera = async (mode = facing) => {
+  const listCameras = async () => {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const video = devices.filter((d) => d.kind === "videoinput");
+      setCameras(video);
+      return video;
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const startCamera = async (mode = facing, deviceId = cameraId) => {
     setError("");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setError("Camera is not available in this browser. Upload a photo or use a demo sample.");
@@ -109,8 +124,16 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
     }
     try {
       stopCamera();
+      const size =
+        quality === "4k"
+          ? { width: { ideal: 3840 }, height: { ideal: 2160 } }
+          : quality === "720"
+            ? { width: { ideal: 1280 }, height: { ideal: 720 } }
+            : { width: { ideal: 1920 }, height: { ideal: 1080 } };
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 800 } },
+        video: deviceId
+          ? { deviceId: { exact: deviceId }, ...size }
+          : { facingMode: mode, ...size },
         audio: false,
       });
       streamRef.current = stream;
@@ -120,6 +143,13 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
           .applyConstraints({ advanced: [{ focusMode: "continuous" }] })
           .catch(() => {});
       }
+      const trackSettings = track && track.getSettings ? track.getSettings() : {};
+      setCameraInfo(
+        trackSettings.width
+          ? `${trackSettings.width} x ${trackSettings.height}`
+          : ""
+      );
+      listCameras();
       setZoom(1);
       setCameraOn(true);
       setImageUrl("");
@@ -737,6 +767,53 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
             </label>
           )}
           {error && <p className="camera-error">{error}</p>}
+
+          <div className="camera-setup">
+            <label className="field">
+              <span>Camera</span>
+              <select
+                value={cameraId}
+                onChange={(e) => {
+                  setCameraId(e.target.value);
+                  if (cameraOn) startCamera(facing, e.target.value);
+                }}
+                onFocus={listCameras}
+              >
+                <option value="">Built-in camera</option>
+                {cameras.map((cam, i) => (
+                  <option key={cam.deviceId} value={cam.deviceId}>
+                    {cam.label || `Camera ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Quality</span>
+              <select
+                value={quality}
+                onChange={(e) => {
+                  setQuality(e.target.value);
+                  if (cameraOn) setTimeout(() => startCamera(), 50);
+                }}
+              >
+                <option value="720">720p - fast</option>
+                <option value="1080">1080p - normal</option>
+                <option value="4k">4K - best detail</option>
+              </select>
+            </label>
+            <button className="btn small" onClick={listCameras}>
+              Refresh cameras
+            </button>
+            {cameraOn && cameraInfo && (
+              <span className="camera-info">Live at {cameraInfo}</span>
+            )}
+          </div>
+          <p className="camera-note">
+            External USB camera: plug it in, tap Refresh cameras, then pick
+            it from the list. Industrial USB cameras that work as a webcam
+            (UVC) work here. GigE / USB3 machine-vision cameras need their
+            own software bridge first - the browser cannot open them direct.
+          </p>
 
           <div className="camera-actions">
             {!cameraOn ? (
