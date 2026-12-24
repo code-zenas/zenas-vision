@@ -281,7 +281,31 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
         }
         toast("Only one part found - checked as single part.");
       }
-      const found = analyzeImage(canvas, part, settings, expectedPins, checkOptions);
+      let found = analyzeImage(canvas, part, settings, expectedPins, checkOptions);
+      // part is small in the frame: crop to the part and check again,
+      // background is ignored from here
+      const partBox = found.boxes.find((b) => b.kind === "part");
+      if (
+        partBox &&
+        found.contacts.length >= 3 &&
+        (partBox.w < 0.62 || partBox.h < 0.5)
+      ) {
+        const padX = partBox.w * 0.16;
+        const padY = partBox.h * 0.16;
+        const x = Math.max(0, (partBox.x - padX) * canvas.width);
+        const y = Math.max(0, (partBox.y - padY) * canvas.height);
+        const w = Math.min(canvas.width - x, (partBox.w + padX * 2) * canvas.width);
+        const h = Math.min(canvas.height - y, (partBox.h + padY * 2) * canvas.height);
+        const cropped = document.createElement("canvas");
+        cropped.width = Math.round(w);
+        cropped.height = Math.round(h);
+        cropped
+          .getContext("2d")
+          .drawImage(canvas, x, y, w, h, 0, 0, cropped.width, cropped.height);
+        setCaptured(cropped, "Focused on part");
+        found = analyzeImage(cropped, part, settings, expectedPins, checkOptions);
+        toast("Focused on the part only - background ignored.");
+      }
       setResult(found);
       setDisposition(
         found.result === "pass" ? "Accepted" : found.result === "review" ? "Rework" : "Rejected"

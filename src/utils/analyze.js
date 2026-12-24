@@ -56,7 +56,11 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       // amber / brown epoxy colour (deeper amber than the gold pins)
       const epoxyPixel =
         r > 105 && g > 45 && g < r * 0.74 && b < g * 0.68 && r - b > 68;
-      if (diff > 95) {
+      // skin tone: fingers holding the part are background, ignore them
+      const skinPixel =
+        r > 90 && g > 35 && b > 15 && r > g && g >= b &&
+        r - b > 22 && r - b < 100 && g - b < 48 && r - g < 78;
+      if (diff > 95 && !skinPixel) {
         // epoxy overflow is part of the part, not debris
         if (!epoxyPixel) foreground[i] = 1;
         xs.push(x);
@@ -196,7 +200,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const r = data[i * 4];
       const g = data[i * 4 + 1];
       const b = data[i * 4 + 2];
-      if (r > 105 && g > 70 && b < 165 && r > b + 35 && g > b + 12) {
+      if (r > 105 && g > 70 && b < 165 && r > b + 55 && g > b + 28) {
         // dilate a little so shiny fragments of one pin join together
         for (let dy = -2; dy <= 2; dy++) {
           for (let dx = -2; dx <= 2; dx++) goldMask.add((y + dy) * W + (x + dx));
@@ -269,6 +273,23 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
+  // contacts of one part sit close together.
+  // far away spots are background, drop them.
+  if (contacts.length >= 4) {
+    const groups = [];
+    contacts.forEach((c) => {
+      const near = groups.find((group) =>
+        group.some((f) => Math.hypot(c.cx - f.cx, c.cy - f.cy) < W * 0.15)
+      );
+      if (near) near.push(c);
+      else groups.push([c]);
+    });
+    groups.sort((a, b) => b.length - a.length);
+    if (groups[0].length >= 3 && groups[0].length < contacts.length) {
+      contacts.length = 0;
+      contacts.push(...groups[0]);
+    }
+  }
   contacts.sort(
     (a, b) => Math.round(a.cy / 18) - Math.round(b.cy / 18) || a.cx - b.cx
   );
@@ -562,8 +583,27 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     checks.reduce((s, c) => s + c.confidence, 0) / checks.length
   );
 
+  // tight rectangle around the part only, background stays outside
+  let tight = box;
+  if (contacts.length >= 3) {
+    const cx0 = Math.min(...contacts.map((c) => c.cx));
+    const cx1 = Math.max(...contacts.map((c) => c.cx));
+    const cy0 = Math.min(...contacts.map((c) => c.cy));
+    const cy1 = Math.max(...contacts.map((c) => c.cy));
+    const cw2 = Math.max(24, cx1 - cx0);
+    const ch2 = Math.max(16, cy1 - cy0);
+    tight = {
+      x0: Math.max(0, Math.min(box.x0, cx0 - cw2 * 0.22 - 12)),
+      x1: Math.min(W, Math.max(box.x1 > cx1 + cw2 * 0.6 ? cx1 + cw2 * 0.45 + 12 : box.x1, cx1 + 12)),
+      y0: Math.max(0, Math.min(box.y0, cy0 - ch2 * 0.8 - 12)),
+      y1: Math.min(H, Math.max(Math.min(box.y1, cy1 + ch2 * 2.2 + 18), cy1 + 14)),
+    };
+    // never bigger than the old box
+    tight.x0 = Math.max(tight.x0, Math.min(box.x0, cx0 - 16));
+    tight.y0 = Math.max(tight.y0, Math.min(box.y0, cy0 - 16));
+  }
   const boxes = [
-    { kind: "part", label: part.name, x: box.x0 / W, y: box.y0 / H, w: (box.x1 - box.x0) / W, h: (box.y1 - box.y0) / H },
+    { kind: "part", label: part.name, x: tight.x0 / W, y: tight.y0 / H, w: (tight.x1 - tight.x0) / W, h: (tight.y1 - tight.y0) / H },
   ];
   if (part.epoxy && epoxyBox && sealPoints.length > 40) {
     boxes.push({
