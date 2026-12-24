@@ -32,6 +32,21 @@ export const PART_TYPES = [
   },
 ];
 
+// ready part profiles, pins fill by itself
+export const PART_PROFILES = [
+  { id: "custom", name: "Custom / no profile", pins: "", hardware: false },
+  { id: "microd-9", name: "Micro-D plug / receptacle - 9 contacts", pins: 9, hardware: true },
+  { id: "microd-15", name: "Micro-D plug / receptacle - 15 contacts", pins: 15, hardware: true },
+  { id: "microd-21", name: "Micro-D plug / receptacle - 21 contacts", pins: 21, hardware: true },
+  { id: "microd-25", name: "Micro-D plug / receptacle - 25 contacts", pins: 25, hardware: true },
+  { id: "microd-31", name: "Micro-D plug / receptacle - 31 contacts", pins: 31, hardware: true },
+  { id: "microd-37", name: "Micro-D plug / receptacle - 37 contacts", pins: 37, hardware: true },
+  { id: "microd-51", name: "Micro-D plug / receptacle - 51 contacts", pins: 51, hardware: true },
+  { id: "m12-4", name: "M12 circular - 4 contacts", pins: 4, hardware: false },
+  { id: "m12-5", name: "M12 circular - 5 contacts", pins: 5, hardware: false },
+  { id: "m12-8", name: "M12 circular - 8 contacts", pins: 8, hardware: false },
+];
+
 export const DEMO_SAMPLES = [
   { id: "good", name: "Good part" },
   { id: "low-epoxy", name: "Low epoxy" },

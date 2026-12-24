@@ -9,7 +9,7 @@ function percentile(sorted, p) {
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 }
 
-export function analyzeImage(canvas, part, settings, expectedPins = 0) {
+export function analyzeImage(canvas, part, settings, expectedPins = 0, options = {}) {
   const W = 360;
   const H = Math.max(120, Math.round((canvas.height / canvas.width) * W));
   const work = document.createElement("canvas");
@@ -464,6 +464,91 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0) {
             : "Shell edge looks dirty or marked. Clean the shell and inspect again.",
     });
   });
+
+  // 8. insert face, cracks or damage show as messy detail
+  const face = {
+    x0: Math.round(box.x0 + (box.x1 - box.x0) * 0.2),
+    x1: Math.round(box.x0 + (box.x1 - box.x0) * 0.8),
+    y0: Math.round(box.y0 + (box.y1 - box.y0) * 0.15),
+    y1: Math.round(box.y0 + (box.y1 - box.y0) * 0.65),
+  };
+  let faceEdges = 0;
+  let facePixels = 0;
+  for (let y = face.y0; y < face.y1; y++) {
+    for (let x = face.x0; x < face.x1 - 1; x++) {
+      if (Math.abs(gray[y * W + x] - gray[y * W + x + 1]) > 42) faceEdges++;
+      facePixels++;
+    }
+  }
+  const faceRatio = facePixels ? faceEdges / facePixels : 0;
+  checks.push({
+    id: "insert", name: "Insert / face condition",
+    status: faceRatio < 0.16 ? "pass" : "review",
+    confidence: faceRatio < 0.16 ? 82 : 68,
+    detail:
+      faceRatio < 0.16
+        ? "Insert face looks even. No crack or heavy damage pattern seen."
+        : "Insert face looks uneven. Check by eye for cracks, flash or damage.",
+  });
+
+  // 9. mounting hardware on both ends, only for profiles with screws
+  if (options.hardware) {
+    const band = Math.max(5, Math.round((box.x1 - box.x0) * 0.09));
+    const endDetail = (x0, x1) => {
+      let edges = 0;
+      let pixels = 0;
+      const y0 = Math.round(box.y0 + (box.y1 - box.y0) * 0.25);
+      const y1 = Math.round(box.y0 + (box.y1 - box.y0) * 0.75);
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1 - 1; x++) {
+          if (Math.abs(gray[y * W + x] - gray[y * W + x + 1]) > 36) edges++;
+          pixels++;
+        }
+      }
+      return pixels ? edges / pixels : 0;
+    };
+    const leftEnd = endDetail(box.x0, box.x0 + band);
+    const rightEnd = endDetail(box.x1 - band, box.x1);
+    const endsSeen = [leftEnd, rightEnd].filter((v) => v > 0.025).length;
+    checks.push({
+      id: "hardware", name: "Mounting hardware - both ends",
+      status: endsSeen === 2 ? "pass" : "review",
+      confidence: endsSeen === 2 ? 80 : 66,
+      detail:
+        endsSeen === 2
+          ? "Hardware detail seen on both ends of the shell."
+          : `Hardware detail clear on ${endsSeen} of 2 ends. Check both jackscrews are present and seated.`,
+    });
+  }
+
+  // 10. wire colours, back side only
+  if (options.side === "Back side") {
+    const colours = new Set();
+    const y0 = Math.round(box.y0 + (box.y1 - box.y0) * 0.7);
+    for (let y = y0; y < box.y1; y++) {
+      for (let x = box.x0; x < box.x1; x++) {
+        const i = (y * W + x) * 4;
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        if (max - min > 70 && max > 70) {
+          // simple colour bucket
+          colours.add(`${r > 128 ? 1 : 0}${g > 128 ? 1 : 0}${b > 128 ? 1 : 0}`);
+        }
+      }
+    }
+    checks.push({
+      id: "wires", name: "Wire colours - back side",
+      status: colours.size >= 3 ? "pass" : "review",
+      confidence: colours.size >= 3 ? 78 : 64,
+      detail:
+        colours.size >= 3
+          ? `${colours.size} wire colours seen at the back. Compare the order with the wiring code.`
+          : "Wire colours are not clear in this photo. Frame the wire exit and compare with the wiring code by eye.",
+    });
+  }
 
   const result = checks.some((c) => c.status === "fail")
     ? "fail"

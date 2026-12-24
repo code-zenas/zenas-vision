@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PART_TYPES, DEMO_SAMPLES } from "../../data/parts";
+import { PART_TYPES, PART_PROFILES, DEMO_SAMPLES } from "../../data/parts";
 import { analyzeImage } from "../../utils/analyze";
 import { drawDemoSample } from "../../utils/demoSample";
 import { findParts, cropPart } from "../../utils/multiPart";
@@ -26,13 +26,25 @@ function beep(ok) {
   }
 }
 
-export default function Inspection({ history, settings, user, addRecord, toast }) {
+export default function Inspection({ history, settings, user, addRecord, toast, addDefect }) {
   const [partId, setPartId] = useState("m-series");
   const [lot, setLot] = useState("LOT-1042");
   const [workOrder, setWorkOrder] = useState("WO-5821");
   const [shift, setShift] = useState("2nd shift");
   const [side, setSide] = useState("Front side");
   const [expectedPins, setExpectedPins] = useState("");
+  const [profileId, setProfileId] = useState("custom");
+  const [signOff, setSignOff] = useState(false);
+  const [autoCapture, setAutoCapture] = useState(false);
+  const [lightWarning, setLightWarning] = useState("");
+  const [golden, setGolden] = useState(() => {
+    try {
+      return localStorage.getItem("zv-golden") || "";
+    } catch (e) {
+      return "";
+    }
+  });
+  const [goldenScore, setGoldenScore] = useState(null);
   const [multiMode, setMultiMode] = useState(false);
   const [multi, setMulti] = useState(null);
   const [selectedPart, setSelectedPart] = useState(0);
@@ -56,6 +68,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
   const fileRef = useRef(null);
 
   const part = PART_TYPES.find((p) => p.id === partId);
+  const profile = PART_PROFILES.find((p) => p.id === profileId);
+  const checkOptions = { side, hardware: profile ? profile.hardware : false };
 
   const stats = useMemo(() => {
     const total = history.length;
@@ -152,6 +166,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
     setResult(null);
     setDisposition("");
     setSaved(false);
+    setSignOff(false);
+    setGoldenScore(null);
     setError("");
   };
 
@@ -214,7 +230,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
           const parts = boxes.map((box, i) => ({
             label: `Part ${i + 1}`,
             box,
-            analysis: analyzeImage(cropPart(canvas, box), part, settings, expectedPins),
+            analysis: analyzeImage(cropPart(canvas, box), part, settings, expectedPins, checkOptions),
           }));
           setMulti(parts);
           setSelectedPart(0);
@@ -235,7 +251,7 @@ export default function Inspection({ history, settings, user, addRecord, toast }
         }
         toast("Only one part found - checked as single part.");
       }
-      const found = analyzeImage(canvas, part, settings, expectedPins);
+      const found = analyzeImage(canvas, part, settings, expectedPins, checkOptions);
       setResult(found);
       setDisposition(
         found.result === "pass" ? "Accepted" : found.result === "review" ? "Rework" : "Rejected"
@@ -266,6 +282,10 @@ export default function Inspection({ history, settings, user, addRecord, toast }
 
   const saveRecord = () => {
     if (!result || saved) return;
+    if (!signOff) {
+      toast("Tick operator sign-off first - you checked this part yourself.");
+      return;
+    }
     if (multi) {
       multi.forEach((p) => {
         addRecord({
@@ -292,6 +312,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
             ? `${p.analysis.shell.left} / ${p.analysis.shell.right}`
             : "",
           note,
+          signOff: user,
+          profile: profile ? profile.name : "",
           sample: false,
           thumb: "",
         });
@@ -325,6 +347,8 @@ export default function Inspection({ history, settings, user, addRecord, toast }
       contacts: result.contacts ? result.contacts.length : 0,
       shell: result.shell ? `${result.shell.left} / ${result.shell.right}` : "",
       note,
+      signOff: user,
+      profile: profile ? profile.name : "",
       sample: false,
       thumb,
     });
@@ -343,6 +367,154 @@ export default function Inspection({ history, settings, user, addRecord, toast }
     setSource("");
     canvasRef.current = null;
   };
+
+  // scan a barcode or QR code from the camera, for lot / work order
+  const scanCode = async (target) => {
+    const video = videoRef.current;
+    if (!cameraOn || !video || !video.videoWidth) {
+      toast("Open the camera first, then scan the label.");
+      return;
+    }
+    if (!("BarcodeDetector" in window)) {
+      toast("Barcode scan is not supported in this browser. Type it in.");
+      return;
+    }
+    try {
+      const detector = new window.BarcodeDetector();
+      const codes = await detector.detect(video);
+      if (codes.length && codes[0].rawValue) {
+        if (target === "lot") setLot(codes[0].rawValue);
+        else setWorkOrder(codes[0].rawValue);
+        toast(`Scanned: ${codes[0].rawValue}`);
+      } else {
+        toast("No code seen. Hold the label steady in good light.");
+      }
+    } catch (e) {
+      toast("Scan failed. Type it in instead.");
+    }
+  };
+
+  // golden sample: keep one good part photo to compare against
+  const saveGolden = () => {
+    if (!canvasRef.current) return;
+    const t = document.createElement("canvas");
+    t.width = 360;
+    t.height = Math.round((canvasRef.current.height / canvasRef.current.width) * 360);
+    t.getContext("2d").drawImage(canvasRef.current, 0, 0, t.width, t.height);
+    const url = t.toDataURL("image/jpeg", 0.8);
+    try {
+      localStorage.setItem("zv-golden", url);
+    } catch (e) {
+      // storage full, keep it for this session only
+    }
+    setGolden(url);
+    toast("Saved as golden sample.");
+  };
+
+  const compareGolden = () => {
+    if (!golden || !canvasRef.current) return;
+    const img = new Image();
+    img.onload = () => {
+      const size = 64;
+      const sample = (source) => {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(source, 0, 0, size, size);
+        return ctx.getImageData(0, 0, size, size).data;
+      };
+      const a = sample(img);
+      const b = sample(canvasRef.current);
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        diff +=
+          Math.abs(a[i] - b[i]) +
+          Math.abs(a[i + 1] - b[i + 1]) +
+          Math.abs(a[i + 2] - b[i + 2]);
+      }
+      const score = Math.max(0, Math.round(100 - diff / (size * size * 3 * 2.55)));
+      setGoldenScore(score);
+      toast(`Golden sample match: ${score}%`);
+    };
+    img.src = golden;
+  };
+
+  // save this photo to the defect library with its result as the label
+  const saveDefect = () => {
+    if (!result || !canvasRef.current || !addDefect) return;
+    const t = document.createElement("canvas");
+    t.width = 420;
+    t.height = Math.round((canvasRef.current.height / canvasRef.current.width) * 420);
+    t.getContext("2d").drawImage(canvasRef.current, 0, 0, t.width, t.height);
+    const bad = result.checks
+      .filter((c) => c.status !== "pass")
+      .map((c) => c.name)
+      .join(", ");
+    addDefect({
+      id: `defect-${Date.now()}`,
+      time: new Date().toISOString(),
+      label: bad || RESULT_TEXT[result.result],
+      result: result.result,
+      part: part.name,
+      profile: profile ? profile.name : "",
+      lot,
+      side,
+      thumb: t.toDataURL("image/jpeg", 0.78),
+    });
+    toast("Saved to defect library.");
+  };
+
+  // live camera watch: light warning and auto capture when steady
+  useEffect(() => {
+    if (!cameraOn) {
+      setLightWarning("");
+      return undefined;
+    }
+    let lastFrame = null;
+    let steadyCount = 0;
+    const timer = setInterval(() => {
+      const video = videoRef.current;
+      if (!video || !video.videoWidth) return;
+      const c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 40;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, 64, 40);
+      const data = ctx.getImageData(0, 0, 64, 40).data;
+      let bright = 0;
+      const frame = [];
+      for (let i = 0; i < data.length; i += 16) {
+        const gray = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        bright += gray;
+        frame.push(gray);
+      }
+      bright /= frame.length;
+      setLightWarning(
+        bright < 45
+          ? "Low light - add light before capture."
+          : bright > 215
+            ? "Too bright / glare - change the angle."
+            : ""
+      );
+      if (autoCapture && lastFrame) {
+        let diff = 0;
+        frame.forEach((v, i) => {
+          diff += Math.abs(v - lastFrame[i]);
+        });
+        diff /= frame.length;
+        steadyCount = diff < 2.2 && bright >= 45 ? steadyCount + 1 : 0;
+        if (steadyCount >= 3) {
+          steadyCount = 0;
+          capture();
+          setTimeout(() => runAnalysis(), 350);
+        }
+      }
+      lastFrame = frame;
+    }, 600);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraOn, autoCapture, zoom]);
 
   const step = result ? 4 : imageUrl ? 3 : cameraOn ? 2 : 1;
   const partBox = result ? result.boxes.find((b) => b.kind === "part") : null;
@@ -551,6 +723,19 @@ export default function Inspection({ history, settings, user, addRecord, toast }
             </div>
           )}
 
+          {cameraOn && lightWarning && (
+            <p className="camera-error">{lightWarning}</p>
+          )}
+          {cameraOn && (
+            <label className="auto-row">
+              <input
+                type="checkbox"
+                checked={autoCapture}
+                onChange={(e) => setAutoCapture(e.target.checked)}
+              />
+              Auto-capture when the part is steady, then run checks
+            </label>
+          )}
           {error && <p className="camera-error">{error}</p>}
 
           <div className="camera-actions">
@@ -611,6 +796,30 @@ export default function Inspection({ history, settings, user, addRecord, toast }
             </div>
           )}
 
+          {imageUrl && (
+            <div className="golden-row">
+              {golden && <img src={golden} alt="Golden sample" />}
+              <div>
+                <strong>Golden sample</strong>
+                <span>
+                  {golden
+                    ? goldenScore !== null
+                      ? `This photo matches the golden sample ${goldenScore}%.`
+                      : "Compare this photo with your saved good part."
+                    : "Save a known good part photo to compare against."}
+                </span>
+              </div>
+              <button className="btn small" onClick={saveGolden}>
+                Save as golden
+              </button>
+              {golden && (
+                <button className="btn small" onClick={compareGolden}>
+                  Compare
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="demo-row">
             <span>No part in hand? Try a demo sample:</span>
             {DEMO_SAMPLES.map((s) => (
@@ -634,10 +843,34 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                 </select>
               </label>
               <p className="part-detail">{part.detail}</p>
+              <label className="field full">
+                <span>Part profile</span>
+                <select
+                  value={profileId}
+                  onChange={(e) => {
+                    const next = PART_PROFILES.find((x) => x.id === e.target.value);
+                    setProfileId(e.target.value);
+                    if (next && next.pins) setExpectedPins(String(next.pins));
+                    if (next && next.id !== "custom") setPartId("m-series");
+                  }}
+                >
+                  {PART_PROFILES.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
               <label className="field">
                 <span>Lot</span>
                 <input value={lot} onChange={(e) => setLot(e.target.value)} />
               </label>
+              <div className="scan-row full">
+                <button className="btn small" onClick={() => scanCode("lot")}>
+                  Scan lot label
+                </button>
+                <button className="btn small" onClick={() => scanCode("workOrder")}>
+                  Scan work order label
+                </button>
+              </div>
               <label className="field">
                 <span>Work order</span>
                 <input value={workOrder} onChange={(e) => setWorkOrder(e.target.value)} />
@@ -825,12 +1058,26 @@ export default function Inspection({ history, settings, user, addRecord, toast }
                   Flip part - check {side === "Front side" ? "back" : "front"} side
                 </button>
 
+                <label className="signoff-row">
+                  <input
+                    type="checkbox"
+                    checked={signOff}
+                    onChange={(e) => setSignOff(e.target.checked)}
+                  />
+                  Operator sign-off - I checked this part myself ({user})
+                </label>
+
                 <div className="save-row">
                   <button className="btn primary" disabled={saved} onClick={saveRecord}>
                     {saved ? "Saved" : "Save record"}
                   </button>
                   <button className="btn" onClick={nextPart}>Next part</button>
                 </div>
+                {result.result !== "pass" && (
+                  <button className="btn flip-btn" onClick={saveDefect}>
+                    Save photo to defect library
+                  </button>
+                )}
               </>
             )}
           </section>
