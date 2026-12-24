@@ -289,8 +289,10 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
       const partBox = found.boxes.find((b) => b.kind === "part");
       if (
         partBox &&
+        !source.startsWith("Demo") &&
         found.contacts.length >= 3 &&
-        (partBox.w < 0.52 && partBox.h < 0.52)
+        partBox.w < 0.5 &&
+        partBox.h < 0.55
       ) {
         const padX = partBox.w * 0.3;
         const padY = partBox.h * 0.45;

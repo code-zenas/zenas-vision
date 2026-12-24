@@ -280,7 +280,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     groups.forEach((group) => {
       const bw = Math.max(...group.map((c) => c.cx)) - Math.min(...group.map((c) => c.cx)) + 20;
       const bh = Math.max(...group.map((c) => c.cy)) - Math.min(...group.map((c) => c.cy)) + 20;
-      const score = group.length / (1 + (bw * bh) / 9000);
+      const score = group.length - (bw * bh) / 26000;
       if (score > bestScore) {
         bestScore = score;
         best = group;
@@ -297,8 +297,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const gx1 = Math.max(...goldCluster.map((c) => c.cx));
     const gy0 = Math.min(...goldCluster.map((c) => c.cy));
     const gy1 = Math.max(...goldCluster.map((c) => c.cy));
-    const padX = Math.max(26, (gx1 - gx0) * 0.45);
-    const padY = Math.max(22, (gy1 - gy0) * 0.9);
+    const padX = Math.max(W * 0.14, (gx1 - gx0) * 0.45);
+    const padY = Math.max(H * 0.26, (gy1 - gy0) * 1.4);
     darkArea = {
       x0: Math.max(0, Math.round(gx0 - padX)),
       x1: Math.min(W, Math.round(gx1 + padX)),
