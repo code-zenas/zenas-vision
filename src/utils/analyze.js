@@ -246,6 +246,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         count <= boxArea * 0.05 &&
         w >= 4 &&
         h >= 4 &&
+        w <= W * 0.1 &&
+        h <= W * 0.1 &&
         w / h >= 0.55 &&
         w / h <= 1.9 &&
         count / (w * h) >= 0.42
@@ -264,7 +266,11 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const groups = [];
     list.forEach((c) => {
       const near = groups.find((group) =>
-        group.some((f) => Math.hypot(c.cx - f.cx, c.cy - f.cy) < W * 0.1)
+        group.some(
+          (f) =>
+            Math.abs(c.cx - f.cx) < W * 0.15 &&
+            Math.abs(c.cy - f.cy) < H * 0.22
+        )
       );
       if (near) near.push(c);
       else groups.push([c]);

@@ -290,10 +290,10 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
       if (
         partBox &&
         found.contacts.length >= 3 &&
-        (partBox.w < 0.62 || partBox.h < 0.5)
+        (partBox.w < 0.52 && partBox.h < 0.52)
       ) {
-        const padX = partBox.w * 0.16;
-        const padY = partBox.h * 0.16;
+        const padX = partBox.w * 0.3;
+        const padY = partBox.h * 0.45;
         const x = Math.max(0, (partBox.x - padX) * canvas.width);
         const y = Math.max(0, (partBox.y - padY) * canvas.height);
         const w = Math.min(canvas.width - x, (partBox.w + padX * 2) * canvas.width);
