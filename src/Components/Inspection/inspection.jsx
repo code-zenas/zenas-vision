@@ -398,32 +398,6 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
     canvasRef.current = null;
   };
 
-  // scan a barcode or QR code from the camera, for lot / work order
-  const scanCode = async (target) => {
-    const video = videoRef.current;
-    if (!cameraOn || !video || !video.videoWidth) {
-      toast("Open the camera first, then scan the label.");
-      return;
-    }
-    if (!("BarcodeDetector" in window)) {
-      toast("Barcode scan is not supported in this browser. Type it in.");
-      return;
-    }
-    try {
-      const detector = new window.BarcodeDetector();
-      const codes = await detector.detect(video);
-      if (codes.length && codes[0].rawValue) {
-        if (target === "lot") setLot(codes[0].rawValue);
-        else setWorkOrder(codes[0].rawValue);
-        toast(`Scanned: ${codes[0].rawValue}`);
-      } else {
-        toast("No code seen. Hold the label steady in good light.");
-      }
-    } catch (e) {
-      toast("Scan failed. Type it in instead.");
-    }
-  };
-
   // golden sample: keep one good part photo to compare against
   const saveGolden = () => {
     if (!canvasRef.current) return;
@@ -940,14 +914,6 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                 <span>Lot</span>
                 <input value={lot} onChange={(e) => setLot(e.target.value)} />
               </label>
-              <div className="scan-row full">
-                <button className="btn small" onClick={() => scanCode("lot")}>
-                  Scan lot label
-                </button>
-                <button className="btn small" onClick={() => scanCode("workOrder")}>
-                  Scan work order label
-                </button>
-              </div>
               <label className="field">
                 <span>Work order</span>
                 <input value={workOrder} onChange={(e) => setWorkOrder(e.target.value)} />

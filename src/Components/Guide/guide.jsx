@@ -112,7 +112,7 @@ const CARDS = [
 
 const STEPS = [
   "Clean the bench and remove any loose material before starting the lot.",
-  "Check the lot and work order on screen match the traveller in hand. Scan the label if it has a barcode.",
+  "Check the lot and work order on screen match the traveller in hand.",
   "Pick the part profile (for example Micro-D 21 contacts) so the expected pin count is set for you.",
   "Place one part at a time in the centre of the frame, straight angle, good light.",
   "Capture, run the inspection, and read every check - not only the final result.",
