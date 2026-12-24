@@ -30,6 +30,11 @@ disposition for the lot.
   checked and recorded
 - Multiple parts mode: many connectors in one photo, each part gets
   its own box, verdict, epoxy, shell, FOD and pin count
+- Part profiles (Micro-D 9-51 contacts, M12), hardware / insert / wire
+  colour checks, barcode scan for lot and work order, operator sign-off
+- Live auto-capture, lighting warning, golden sample compare
+- Quality dashboard with first-pass yield and defect Pareto, shift
+  report (PDF), defect library for labelled fail photos
 - Focus view: the background darkens and only the detected part stays
   bright, with a crop-to-part re-check
 - Pass / review / fail result with confidence, plus accept, rework and

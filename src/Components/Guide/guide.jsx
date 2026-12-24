@@ -112,13 +112,18 @@ const CARDS = [
 
 const STEPS = [
   "Clean the bench and remove any loose material before starting the lot.",
-  "Check the lot and work order on screen match the traveller in hand.",
+  "Check the lot and work order on screen match the traveller in hand. Scan the label if it has a barcode.",
+  "Pick the part profile (for example Micro-D 21 contacts) so the expected pin count is set for you.",
   "Place one part at a time in the centre of the frame, straight angle, good light.",
   "Capture, run the inspection, and read every check - not only the final result.",
   "Count the marked contacts (P1, P2, ...) against the expected pin count for the part.",
   "Flip the part over and repeat on the back side - shell, epoxy and contacts, both sides.",
+  "Check the mounting hardware on both ends and the insert face for cracks.",
+  "On the back side, compare the wire colour order with the wiring code.",
   "Accept, rework or reject. Add a note for anything unusual.",
-  "Save the record before moving to the next part. Export the CSV at end of shift.",
+  "Tick operator sign-off only after you checked the part yourself, then save the record.",
+  "For REVIEW or FAIL parts, save the photo to the defect library with its label.",
+  "At end of shift, check the quality dashboard and export the CSV or shift report.",
 ];
 
 export default function Guide() {
