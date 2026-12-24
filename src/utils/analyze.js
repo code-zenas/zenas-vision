@@ -191,11 +191,9 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
 
   const goldMask = new Set();
   const darkMask = new Set();
-  const faceX0 = core.x0 + (core.x1 - core.x0) * 0.025;
-  const faceX1 = core.x1 - (core.x1 - core.x0) * 0.025;
-  const faceY1 = core.y0 + (core.y1 - core.y0) * 0.82;
-  for (let y = core.y0; y < faceY1; y++) {
-    for (let x = Math.round(faceX0); x < faceX1; x++) {
+  // gold contacts are the part signature, search the whole photo for them
+  for (let y = 2; y < H - 2; y++) {
+    for (let x = 2; x < W - 2; x++) {
       const i = y * W + x;
       const r = data[i * 4];
       const g = data[i * 4 + 1];
@@ -206,10 +204,6 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
           for (let dx = -2; dx <= 2; dx++) goldMask.add((y + dy) * W + (x + dx));
         }
       }
-      // dark dirt sits on the shell edge, sockets are more inside
-      const darkX0 = core.x0 + (core.x1 - core.x0) * 0.06;
-      const darkX1 = core.x1 - (core.x1 - core.x0) * 0.06;
-      if (gray[i] < 32 && x > darkX0 && x < darkX1) darkMask.add(i);
     }
   }
 
@@ -262,8 +256,59 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     return blobs;
   };
 
+  const goldBlobs = findBlobs(goldMask, "pin");
+
+  // main contact cluster: many contacts packed in a small area.
+  // scattered background spots score low and are ignored.
+  const clusterOf = (list) => {
+    const groups = [];
+    list.forEach((c) => {
+      const near = groups.find((group) =>
+        group.some((f) => Math.hypot(c.cx - f.cx, c.cy - f.cy) < W * 0.1)
+      );
+      if (near) near.push(c);
+      else groups.push([c]);
+    });
+    let best = [];
+    let bestScore = -1;
+    groups.forEach((group) => {
+      const bw = Math.max(...group.map((c) => c.cx)) - Math.min(...group.map((c) => c.cx)) + 20;
+      const bh = Math.max(...group.map((c) => c.cy)) - Math.min(...group.map((c) => c.cy)) + 20;
+      const score = group.length / (1 + (bw * bh) / 9000);
+      if (score > bestScore) {
+        bestScore = score;
+        best = group;
+      }
+    });
+    return best;
+  };
+  const goldCluster = goldBlobs.length >= 3 ? clusterOf(goldBlobs) : goldBlobs;
+
+  // sockets are dark holes near the gold contacts, not anywhere dark
+  let darkArea = core;
+  if (goldCluster.length >= 3) {
+    const gx0 = Math.min(...goldCluster.map((c) => c.cx));
+    const gx1 = Math.max(...goldCluster.map((c) => c.cx));
+    const gy0 = Math.min(...goldCluster.map((c) => c.cy));
+    const gy1 = Math.max(...goldCluster.map((c) => c.cy));
+    const padX = Math.max(26, (gx1 - gx0) * 0.45);
+    const padY = Math.max(22, (gy1 - gy0) * 0.9);
+    darkArea = {
+      x0: Math.max(0, Math.round(gx0 - padX)),
+      x1: Math.min(W, Math.round(gx1 + padX)),
+      y0: Math.max(0, Math.round(gy0 - padY)),
+      y1: Math.min(H, Math.round(gy1 + padY)),
+    };
+  }
+  for (let y = darkArea.y0; y < darkArea.y1; y++) {
+    for (let x = darkArea.x0; x < darkArea.x1; x++) {
+      const i = y * W + x;
+      if (gray[i] < 32) darkMask.add(i);
+    }
+  }
+
   const contactCandidates = [
-    ...findBlobs(goldMask, "pin"),
+    ...goldCluster,
     ...findBlobs(darkMask, "socket"),
   ].sort((a, b) => b.area - a.area);
   const contacts = [];
@@ -273,21 +318,12 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
-  // contacts of one part sit close together.
-  // far away spots are background, drop them.
+  // keep only the main packed cluster, background spots are not contacts
   if (contacts.length >= 4) {
-    const groups = [];
-    contacts.forEach((c) => {
-      const near = groups.find((group) =>
-        group.some((f) => Math.hypot(c.cx - f.cx, c.cy - f.cy) < W * 0.15)
-      );
-      if (near) near.push(c);
-      else groups.push([c]);
-    });
-    groups.sort((a, b) => b.length - a.length);
-    if (groups[0].length >= 3 && groups[0].length < contacts.length) {
+    const main = clusterOf(contacts);
+    if (main.length >= 3 && main.length < contacts.length) {
       contacts.length = 0;
-      contacts.push(...groups[0]);
+      contacts.push(...main);
     }
   }
   contacts.sort(
@@ -583,7 +619,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     checks.reduce((s, c) => s + c.confidence, 0) / checks.length
   );
 
-  // tight rectangle around the part only, background stays outside
+  // tight rectangle around the part only, background stays outside.
+  // contacts mark the face, shell and epoxy sit around and below it.
   let tight = box;
   if (contacts.length >= 3) {
     const cx0 = Math.min(...contacts.map((c) => c.cx));
@@ -593,14 +630,11 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const cw2 = Math.max(24, cx1 - cx0);
     const ch2 = Math.max(16, cy1 - cy0);
     tight = {
-      x0: Math.max(0, Math.min(box.x0, cx0 - cw2 * 0.22 - 12)),
-      x1: Math.min(W, Math.max(box.x1 > cx1 + cw2 * 0.6 ? cx1 + cw2 * 0.45 + 12 : box.x1, cx1 + 12)),
-      y0: Math.max(0, Math.min(box.y0, cy0 - ch2 * 0.8 - 12)),
-      y1: Math.min(H, Math.max(Math.min(box.y1, cy1 + ch2 * 2.2 + 18), cy1 + 14)),
+      x0: Math.max(0, cx0 - cw2 * 0.3 - 14),
+      x1: Math.min(W, cx1 + cw2 * 0.3 + 14),
+      y0: Math.max(0, cy0 - ch2 * 1.1 - 14),
+      y1: Math.min(H, cy1 + ch2 * 2.6 + 20),
     };
-    // never bigger than the old box
-    tight.x0 = Math.max(tight.x0, Math.min(box.x0, cx0 - 16));
-    tight.y0 = Math.max(tight.y0, Math.min(box.y0, cy0 - 16));
   }
   const boxes = [
     { kind: "part", label: part.name, x: tight.x0 / W, y: tight.y0 / H, w: (tight.x1 - tight.x0) / W, h: (tight.y1 - tight.y0) / H },

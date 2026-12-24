@@ -86,6 +86,7 @@ export default function App() {
             user={user}
             addRecord={(record) => setHistory((h) => [record, ...h])}
             addDefect={(defect) => setDefects((d) => [defect, ...d])}
+            defects={defects}
             toast={toast}
           />
         )}

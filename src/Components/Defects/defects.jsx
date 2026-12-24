@@ -30,6 +30,30 @@ export default function Defects({ defects, setDefects, toast }) {
     toast("Defect list downloaded.");
   };
 
+  // labelled photos as one file, ready to train a model later
+  const exportTraining = () => {
+    const data = defects.map((d) => ({
+      label: d.label,
+      result: d.result,
+      part: d.part,
+      profile: d.profile || "",
+      lot: d.lot || "",
+      side: d.side || "",
+      time: d.time,
+      image: d.thumb,
+    }));
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "zenas-vision-training-data.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Training data downloaded.");
+  };
+
   return (
     <div className="defects">
       <div className="page-head">
@@ -41,9 +65,14 @@ export default function Defects({ defects, setDefects, toast }) {
             real defects is what a future trained model needs.
           </p>
         </div>
-        <button className="btn" onClick={exportList} disabled={!defects.length}>
-          Export list CSV
-        </button>
+        <div className="defect-actions">
+          <button className="btn" onClick={exportList} disabled={!defects.length}>
+            Export list CSV
+          </button>
+          <button className="btn" onClick={exportTraining} disabled={!defects.length}>
+            Export training data
+          </button>
+        </div>
       </div>
 
       {defects.length === 0 ? (

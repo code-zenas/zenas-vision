@@ -26,7 +26,7 @@ function beep(ok) {
   }
 }
 
-export default function Inspection({ history, settings, user, addRecord, toast, addDefect }) {
+export default function Inspection({ history, settings, user, addRecord, toast, addDefect, defects = [] }) {
   const [partId, setPartId] = useState("m-series");
   const [lot, setLot] = useState("LOT-1042");
   const [workOrder, setWorkOrder] = useState("WO-5821");
@@ -45,6 +45,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
     }
   });
   const [goldenScore, setGoldenScore] = useState(null);
+  const [defectMatch, setDefectMatch] = useState(null);
   const [cameras, setCameras] = useState([]);
   const [cameraId, setCameraId] = useState("");
   const [quality, setQuality] = useState("1080");
@@ -198,6 +199,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
     setSaved(false);
     setSignOff(false);
     setGoldenScore(null);
+    setDefectMatch(null);
     setError("");
   };
 
@@ -307,6 +309,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
         toast("Focused on the part only - background ignored.");
       }
       setResult(found);
+      matchDefects(canvasRef.current);
       setDisposition(
         found.result === "pass" ? "Accepted" : found.result === "review" ? "Rework" : "Rejected"
       );
@@ -491,6 +494,47 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
       thumb: t.toDataURL("image/jpeg", 0.78),
     });
     toast("Saved to defect library.");
+  };
+
+  // compare this photo with saved defect photos.
+  // close match to a known defect is a warning for the operator.
+  const matchDefects = (canvas) => {
+    if (!defects.length || !canvas) return;
+    const size = 48;
+    const sample = (source) => {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(source, 0, 0, size, size);
+      return ctx.getImageData(0, 0, size, size).data;
+    };
+    const mine = sample(canvas);
+    let checked = 0;
+    let best = null;
+    defects.slice(0, 24).forEach((d) => {
+      const img = new Image();
+      img.onload = () => {
+        const other = sample(img);
+        let diff = 0;
+        for (let i = 0; i < mine.length; i += 4) {
+          diff +=
+            Math.abs(mine[i] - other[i]) +
+            Math.abs(mine[i + 1] - other[i + 1]) +
+            Math.abs(mine[i + 2] - other[i + 2]);
+        }
+        const score = Math.max(
+          0,
+          Math.round(100 - diff / (size * size * 3 * 2.55))
+        );
+        if (!best || score > best.score) best = { score, label: d.label };
+        checked++;
+        if (checked >= Math.min(24, defects.length) && best && best.score >= 62) {
+          setDefectMatch(best);
+        }
+      };
+      img.src = d.thumb;
+    });
   };
 
   // live camera watch: light warning and auto capture when steady
@@ -1124,6 +1168,13 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                 >
                   Flip part - check {side === "Front side" ? "back" : "front"} side
                 </button>
+
+                {defectMatch && (
+                  <p className="defect-match">
+                    Looks {defectMatch.score}% like a saved defect:{" "}
+                    {defectMatch.label}. Check this area carefully.
+                  </p>
+                )}
 
                 <label className="signoff-row">
                   <input
