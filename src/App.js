@@ -3,6 +3,7 @@ import Login from "./Components/Login/login";
 import Shell from "./Components/Shell/shell";
 import Inspection from "./Components/Inspection/inspection";
 import History from "./Components/History/history";
+import Defects from "./Components/Defects/defects";
 import Guide from "./Components/Guide/guide";
 import Settings from "./Components/Settings/settings";
 import { sampleHistory } from "./data/parts";
@@ -27,6 +28,7 @@ export default function App() {
   const [user, setUser] = useState(() => sessionStorage.getItem("zv-user") || "");
   const [view, setView] = useState("inspection");
   const [history, setHistory] = useState(() => load("zv-history", null) || sampleHistory());
+  const [defects, setDefects] = useState(() => load("zv-defects", []));
   const [settings, setSettings] = useState(() => ({
     ...DEFAULT_SETTINGS,
     ...load("zv-settings", {}),
@@ -40,6 +42,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("zv-settings", JSON.stringify(settings));
   }, [settings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("zv-defects", JSON.stringify(defects.slice(0, 60)));
+    } catch (e) {
+      // photos are big, storage can fill up
+    }
+  }, [defects]);
 
   const toast = (text) => {
     setToastText(text);
@@ -75,6 +85,7 @@ export default function App() {
             settings={settings}
             user={user}
             addRecord={(record) => setHistory((h) => [record, ...h])}
+            addDefect={(defect) => setDefects((d) => [defect, ...d])}
             toast={toast}
           />
         )}
@@ -84,6 +95,9 @@ export default function App() {
             clearHistory={() => setHistory([])}
             toast={toast}
           />
+        )}
+        {view === "defects" && (
+          <Defects defects={defects} setDefects={setDefects} toast={toast} />
         )}
         {view === "guide" && <Guide />}
         {view === "settings" && (

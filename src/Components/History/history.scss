@@ -98,3 +98,74 @@ table {
   font-size: 0.9rem;
   margin-top: 15px;
 }
+
+// quality dashboard
+.quality-panel {
+  margin-bottom: 16px;
+}
+
+.quality-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 22px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.quality-yield {
+  span {
+    @include label;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  strong {
+    font-size: 2.6rem;
+    line-height: 1;
+  }
+
+  small {
+    display: block;
+    color: $muted;
+    margin: 6px 0 14px;
+  }
+
+  .shift-list p {
+    margin: 4px 0;
+    color: $muted;
+    font-size: 0.92rem;
+  }
+}
+
+.pareto {
+  .pareto-title {
+    @include label;
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .pareto-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 28px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 9px;
+    font-size: 0.93rem;
+  }
+
+  .pareto-bar {
+    height: 13px;
+    background: rgba(125, 190, 255, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, $blue-500, $cyan-300);
+      border-radius: 999px;
+    }
+  }
+}

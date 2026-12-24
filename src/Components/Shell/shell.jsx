@@ -4,6 +4,7 @@ import "./shell.scss";
 const NAV = [
   { id: "inspection", name: "Inspection", icon: "◎" },
   { id: "history", name: "History", icon: "▤" },
+  { id: "defects", name: "Defects", icon: "▣" },
   { id: "guide", name: "Guide", icon: "▦" },
   { id: "settings", name: "Settings", icon: "⚙" },
 ];
