@@ -199,10 +199,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const g = data[i * 4 + 1];
       const b = data[i * 4 + 2];
       if (r > 105 && g > 70 && b < 165 && r > b + 55 && g > b + 28) {
-        // dilate a little so shiny fragments of one pin join together
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) goldMask.add((y + dy) * W + (x + dx));
-        }
+        goldMask.add(i);
       }
     }
   }
@@ -242,12 +239,12 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const w = maxX - minX + 1;
       const h = maxY - minY + 1;
       if (
-        count >= 9 &&
+        count >= 6 &&
         count <= boxArea * 0.05 &&
-        w >= 4 &&
-        h >= 4 &&
-        w <= W * 0.1 &&
-        h <= W * 0.1 &&
+        w >= 3 &&
+        h >= 3 &&
+        w <= W * 0.12 &&
+        h <= W * 0.12 &&
         w / h >= 0.55 &&
         w / h <= 1.9 &&
         count / (w * h) >= 0.42
@@ -269,7 +266,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         group.some(
           (f) =>
             Math.abs(c.cx - f.cx) < W * 0.15 &&
-            Math.abs(c.cy - f.cy) < H * 0.22
+            Math.abs(c.cy - f.cy) < H * 0.16
         )
       );
       if (near) near.push(c);
