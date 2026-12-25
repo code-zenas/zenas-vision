@@ -348,7 +348,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       : 0;
   const dedupDist =
     expectedPins >= 9 && clusterWidth > 0
-      ? Math.max(4, (clusterWidth / Math.ceil(expectedPins / 2)) * 0.32)
+      ? Math.max(3, (clusterWidth / Math.ceil(expectedPins / 2)) * 0.2)
       : 40;
   const contacts = [];
   contactCandidates.forEach((c) => {
@@ -430,7 +430,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         contacts.forEach((c, ci) => {
           grid.forEach((pos, pi) => {
             const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
-            if (dist < p * 0.9) gridPairs.push({ ci, pi, dist });
+            if (dist < p * 1.0) gridPairs.push({ ci, pi, dist });
           });
         });
         gridPairs.sort((a, b) => a.dist - b.dist);
@@ -458,7 +458,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     contacts.forEach((c, ci) => {
       positions.forEach((pos, pi) => {
         const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
-        if (dist < pitch * 0.9) pairs.push({ ci, pi, dist });
+        if (dist < pitch * 1.0) pairs.push({ ci, pi, dist });
       });
     });
     pairs.sort((a, b) => a.dist - b.dist);
