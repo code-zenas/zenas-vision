@@ -758,7 +758,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                         : contact.y) * 100
                     }%`,
                   }}
-                  title={`${contact.label} - ${contact.kind}, ${contact.zone}`}
+                  title={`${contact.label} - ${contact.zone}`}
                 >
                   {contact.label}
                 </span>
@@ -1135,9 +1135,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                     <span>Contacts</span>
                     <strong>
                       {result.contacts ? result.contacts.length : 0}
-                      {result.contacts
-                        ? ` (${result.pinCount} pin / ${result.socketCount} socket)`
-                        : ""}
+                      {expectedPins ? ` of ${expectedPins}` : ""}
                     </strong>
                   </div>
                   <div>
@@ -1158,7 +1156,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                     <div className="contact-chips">
                       {result.contacts.map((contact) => (
                         <span key={contact.label} className="contact-chip">
-                          <strong>{contact.label}</strong> {contact.kind} - {contact.zone}
+                          <strong>{contact.label}</strong> - {contact.zone}
                         </span>
                       ))}
                     </div>

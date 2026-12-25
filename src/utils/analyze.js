@@ -332,6 +332,16 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       contacts.push(...main);
     }
   }
+  if (expectedPins > 0 && contacts.length > expectedPins) {
+    const midCx = contacts.reduce((sum, c) => sum + c.cx, 0) / contacts.length;
+    const midCy = contacts.reduce((sum, c) => sum + c.cy, 0) / contacts.length;
+    contacts.sort(
+      (a, b) =>
+        Math.hypot(a.cx - midCx, a.cy - midCy) -
+        Math.hypot(b.cx - midCx, b.cy - midCy)
+    );
+    contacts.length = expectedPins;
+  }
   contacts.sort(
     (a, b) => Math.round(a.cy / 18) - Math.round(b.cy / 18) || a.cx - b.cx
   );
@@ -433,7 +443,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     detail:
       contacts.length === 0
         ? "No pins or sockets could be picked out. Move closer, straighten the angle and add light."
-        : `${contacts.length} contacts detected (${pinCount} pins, ${socketCount} sockets), marked P1-P${contacts.length} on the image.` +
+        : `${contacts.length} contacts detected in total, marked P1-P${contacts.length} on the image.` +
           (expected
             ? contacts.length === expected
               ? ` Matches the expected ${expected}.`
@@ -678,10 +688,10 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const cw2 = Math.max(24, cx1 - cx0);
     const ch2 = Math.max(16, cy1 - cy0);
     tight = {
-      x0: Math.max(0, cx0 - cw2 * 0.3 - 14),
-      x1: Math.min(W, cx1 + cw2 * 0.3 + 14),
-      y0: Math.max(0, cy0 - ch2 * 1.1 - 14),
-      y1: Math.min(H, cy1 + ch2 * 2.6 + 20),
+      x0: Math.max(0, cx0 - cw2 * 0.55 - 18),
+      x1: Math.min(W, cx1 + cw2 * 0.55 + 18),
+      y0: Math.max(0, cy0 - ch2 * 1.8 - 18),
+      y1: Math.min(H, cy1 + ch2 * 3.4 + 24),
     };
   }
   const boxes = [
