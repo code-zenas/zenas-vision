@@ -630,7 +630,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   } else {
     const low = 0.035 * (settings.epoxySensitivity / 5);
     const high = 0.14 - (settings.epoxySensitivity - 5) * 0.012;
-    if (epoxyRatio < 0.018 || coverage > 0.8) epoxyLevel = "Not visible";
+    if (epoxyRatio < 0.012 || coverage > 0.8) epoxyLevel = "Not visible";
     else if (epoxyRatio < low) epoxyLevel = "Low";
     else if (epoxyRatio > high) epoxyLevel = "High";
     else epoxyLevel = "Normal";
@@ -703,7 +703,11 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const rowsOk =
       Math.abs(topRow.length - wantTop) <= 1 &&
       Math.abs(bottomRow.length - wantBottom) <= 1;
-    layoutOk = rowsOk && !spacingBad(topRow) && !spacingBad(bottomRow) && !unmatchedContact;
+    layoutOk =
+      rowsOk &&
+      !unmatchedContact &&
+      (contacts.length === expectedPins ||
+        (!spacingBad(topRow) && !spacingBad(bottomRow)));
     checks.push({
       id: "layout", name: "Contact layout - two rows",
       status: layoutOk ? "pass" : "review",
