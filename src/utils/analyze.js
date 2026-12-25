@@ -10,7 +10,7 @@ function percentile(sorted, p) {
 }
 
 export function analyzeImage(canvas, part, settings, expectedPins = 0, options = {}) {
-  const W = 360;
+  const W = 720;
   const H = Math.max(120, Math.round((canvas.height / canvas.width) * W));
   const work = document.createElement("canvas");
   work.width = W;
@@ -280,7 +280,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     groups.forEach((group) => {
       const bw = Math.max(...group.map((c) => c.cx)) - Math.min(...group.map((c) => c.cx)) + 20;
       const bh = Math.max(...group.map((c) => c.cy)) - Math.min(...group.map((c) => c.cy)) + 20;
-      const score = group.length - (bw * bh) / 26000;
+      const score = group.length - (bw * bh) / 104000;
       if (score > bestScore) {
         bestScore = score;
         best = group;
@@ -315,17 +315,32 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
 
   // if gold contacts already cover most of the expected count,
   // dark spots are insert/shadow, not extra contacts
-  const darkBlobs =
+  let darkBlobs =
     expectedPins > 0 && goldCluster.length >= expectedPins * 0.6
       ? []
       : findBlobs(darkMask, "socket");
+  if (goldCluster.length >= 3) {
+    const gx0 = Math.min(...goldCluster.map((c) => c.cx));
+    const gx1 = Math.max(...goldCluster.map((c) => c.cx));
+    const gy0 = Math.min(...goldCluster.map((c) => c.cy));
+    const gy1 = Math.max(...goldCluster.map((c) => c.cy));
+    const padX = Math.max(W * 0.08, (gx1 - gx0) * 0.25);
+    const padY = Math.max(H * 0.08, (gy1 - gy0) * 1.2);
+    darkBlobs = darkBlobs.filter(
+      (c) =>
+        c.cx >= gx0 - padX && c.cx <= gx1 + padX &&
+        c.cy >= gy0 - padY && c.cy <= gy1 + padY
+    );
+  } else {
+    darkBlobs = [];
+  }
   const contactCandidates = [...goldCluster, ...darkBlobs].sort(
     (a, b) => b.area - a.area
   );
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
-      (f) => Math.abs(c.cx - f.cx) < 16 && Math.abs(c.cy - f.cy) < 16
+      (f) => Math.abs(c.cx - f.cx) < 30 && Math.abs(c.cy - f.cy) < 30
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
@@ -337,6 +352,26 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       contacts.push(...main);
     }
   }
+  if (contacts.length >= 6) {
+    const medCx = [...contacts].sort((a, b) => a.cx - b.cx)[
+      Math.floor(contacts.length / 2)
+    ].cx;
+    const medCy = [...contacts].sort((a, b) => a.cy - b.cy)[
+      Math.floor(contacts.length / 2)
+    ].cy;
+    const dists = contacts
+      .map((c) => Math.hypot(c.cx - medCx, c.cy - medCy))
+      .sort((a, b) => a - b);
+    const medDist = Math.max(30, dists[Math.floor(dists.length / 2)]);
+    const kept = contacts.filter(
+      (c) => Math.hypot(c.cx - medCx, c.cy - medCy) <= medDist * 2.6
+    );
+    if (kept.length >= 6) {
+      contacts.length = 0;
+      contacts.push(...kept);
+    }
+  }
+
   // match contacts to expected layout positions, one per position.
   // count can never pass expected, and a shadow blob cannot
   // replace a missing contact without breaking the layout.
@@ -368,7 +403,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         y: rowY(bottomY),
       });
     }
-    const pitch = Math.max(10, (maxCx - minCx) / Math.max(1, topCount - 1));
+    const pitch = Math.max(20, (maxCx - minCx) / Math.max(1, topCount - 1));
     const used = new Set();
     const matched = [];
     [...contacts]
@@ -406,7 +441,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     contacts.length = expectedPins;
   }
   contacts.sort(
-    (a, b) => Math.round(a.cy / 18) - Math.round(b.cy / 18) || a.cx - b.cx
+    (a, b) => Math.round(a.cy / 36) - Math.round(b.cy / 36) || a.cx - b.cx
   );
   const zoneOf = (c) => {
     const col = c.cx < box.x0 + (box.x1 - box.x0) / 3 ? "left"
