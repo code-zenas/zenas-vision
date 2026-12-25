@@ -348,8 +348,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       : 0;
   const dedupDist =
     expectedPins >= 9 && clusterWidth > 0
-      ? Math.max(5, (clusterWidth / Math.ceil(expectedPins / 2)) * 0.55)
-      : 12;
+      ? Math.max(4, (clusterWidth / Math.ceil(expectedPins / 2)) * 0.32)
+      : 30;
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
