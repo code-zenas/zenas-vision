@@ -248,9 +248,9 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         h >= 3 &&
         w <= W * 0.2 &&
         h <= W * 0.2 &&
-        w / h >= 0.55 &&
-        w / h <= 1.9 &&
-        count / (w * h) >= 0.42
+        w / h >= 0.4 &&
+        w / h <= 2.6 &&
+        count / (w * h) >= 0.3
       ) {
         blobs.push({ kind, cx: sumX / count, cy: sumY / count, area: count });
       }
