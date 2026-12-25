@@ -759,9 +759,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                     }%`,
                   }}
                   title={`${contact.label} - ${contact.zone}`}
-                >
-                  {contact.label}
-                </span>
+                />
               ))}
 
             {result &&
@@ -914,6 +912,15 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                   ? "Background is darkened so the part stands out."
                   : "Focus view is off - full image shown."}
               </span>
+            </div>
+          )}
+
+          {result && result.contacts && result.contacts.length > 0 && (
+            <div className="marker-legend">
+              <span><i className="dot pin" /> Pin contact</span>
+              <span><i className="dot socket" /> Socket contact</span>
+              <span><i className="box-swatch part" /> Part area</span>
+              <span><i className="box-swatch fod" /> FOD / debris</span>
             </div>
           )}
 
