@@ -412,7 +412,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     let positions = [];
     let pitch = basePitch;
     let bestGridScore = -1e9;
-    [0.65, 0.75, 0.85, 0.95, 1.05].forEach((scale) => {
+    [0.8, 0.9, 1.0, 1.1, 1.2].forEach((scale) => {
       const p = basePitch * scale;
       for (let off = -p; off <= p; off += p / 4) {
         const grid = [];
@@ -433,7 +433,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         [...contacts]
           .sort((a, b) => b.area - a.area)
           .forEach((c) => {
-            let bestDist = p * 0.62;
+            let bestDist = p * 0.85;
             let best = -1;
             grid.forEach((pos, i) => {
               if (taken.has(i)) return;
@@ -461,7 +461,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       .sort((a, b) => b.area - a.area)
       .forEach((c) => {
         let best = -1;
-        let bestDist = pitch * 0.62;
+        let bestDist = pitch * 0.85;
         positions.forEach((pos, i) => {
           if (used.has(i)) return;
           const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
