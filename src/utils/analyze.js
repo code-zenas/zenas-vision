@@ -455,28 +455,26 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
        }
       }
     });
-    const used = new Set();
-    const matched = [];
-    [...contacts]
-      .sort((a, b) => b.area - a.area)
-      .forEach((c) => {
-        let best = -1;
-        let bestDist = pitch * 0.85;
-        positions.forEach((pos, i) => {
-          if (used.has(i)) return;
-          const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
-          if (dist < bestDist) {
-            bestDist = dist;
-            best = i;
-          }
-        });
-        if (best >= 0) {
-          used.add(best);
-          matched.push(c);
-        } else {
-          unmatchedContact = true;
-        }
+    // closest pairs first, so one contact cannot steal
+    // another contact's layout position
+    const pairs = [];
+    contacts.forEach((c, ci) => {
+      positions.forEach((pos, pi) => {
+        const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
+        if (dist < pitch * 0.9) pairs.push({ ci, pi, dist });
       });
+    });
+    pairs.sort((a, b) => a.dist - b.dist);
+    const usedPos = new Set();
+    const usedContact = new Set();
+    const matched = [];
+    pairs.forEach(({ ci, pi }) => {
+      if (usedPos.has(pi) || usedContact.has(ci)) return;
+      usedPos.add(pi);
+      usedContact.add(ci);
+      matched.push(contacts[ci]);
+    });
+    if (usedContact.size < contacts.length) unmatchedContact = true;
     if (matched.length >= 6) {
       contacts.length = 0;
       contacts.push(...matched);
