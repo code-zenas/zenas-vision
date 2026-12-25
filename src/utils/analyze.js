@@ -416,14 +416,15 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const p = basePitch * scale;
       for (let off = -p; off <= p; off += p / 4) {
        for (const slope of [-0.35, -0.2, -0.1, 0, 0.1, 0.2, 0.35]) {
+       for (let yOff = -p / 2; yOff <= p / 2; yOff += p / 4) {
         const grid = [];
         for (let i = 0; i < topCount; i++) {
           const gx = centreCx + off + (i - (topCount - 1) / 2) * p;
-          grid.push({ x: gx, y: rowY(topY) + slope * (gx - centreCx) });
+          grid.push({ x: gx, y: rowY(topY) + yOff + slope * (gx - centreCx) });
         }
         for (let i = 0; i < bottomCount; i++) {
           const gx = centreCx + off + (i - (bottomCount - 1) / 2) * p;
-          grid.push({ x: gx, y: rowY(bottomY) + slope * (gx - centreCx) });
+          grid.push({ x: gx, y: rowY(bottomY) + yOff + slope * (gx - centreCx) });
         }
         let score = 0;
         const taken = new Set();
@@ -450,6 +451,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
           positions = grid;
           pitch = p;
         }
+       }
        }
       }
     });
