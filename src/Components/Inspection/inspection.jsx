@@ -287,13 +287,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
       // part is small in the frame: crop to the part and check again,
       // background is ignored from here
       const partBox = found.boxes.find((b) => b.kind === "part");
-      if (
-        partBox &&
-        !source.startsWith("Demo") &&
-        found.contacts.length >= 3 &&
-        partBox.w < 0.5 &&
-        partBox.h < 0.55
-      ) {
+      if (false && partBox) {
         const padX = partBox.w * 0.3;
         const padY = partBox.h * 0.45;
         const x = Math.max(0, (partBox.x - padX) * canvas.width);

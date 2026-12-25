@@ -325,9 +325,12 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const gy0 = Math.min(...goldCluster.map((c) => c.cy));
     const gy1 = Math.max(...goldCluster.map((c) => c.cy));
     const padX = Math.max(W * 0.08, (gx1 - gx0) * 0.25);
-    const padY = Math.max(H * 0.08, (gy1 - gy0) * 1.2);
+    const padY = Math.max(H * 0.2, (gy1 - gy0) * 1.6);
+    const goldAreas = goldCluster.map((c) => c.area).sort((a, b) => a - b);
+    const medGoldArea = goldAreas[Math.floor(goldAreas.length / 2)] || 0;
     darkBlobs = darkBlobs.filter(
       (c) =>
+        c.area >= medGoldArea * 0.2 &&
         c.cx >= gx0 - padX && c.cx <= gx1 + padX &&
         c.cy >= gy0 - padY && c.cy <= gy1 + padY
     );
