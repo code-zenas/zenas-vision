@@ -391,7 +391,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   // count can never pass expected, and a shadow blob cannot
   // replace a missing contact without breaking the layout.
   let unmatchedContact = false;
-  if (expectedPins >= 9 && contacts.length >= 6) {
+  if (expectedPins >= 9 && contacts.length >= 6 && contacts.length !== expectedPins) {
     const topCount = Math.ceil(expectedPins / 2);
     const bottomCount = Math.floor(expectedPins / 2);
     const minCx = Math.min(...contacts.map((c) => c.cx));
