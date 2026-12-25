@@ -415,7 +415,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     [0.8, 0.9, 1.0, 1.1, 1.2].forEach((scale) => {
       const p = basePitch * scale;
       for (let off = -p; off <= p; off += p / 4) {
-       [-0.35, -0.2, -0.1, 0, 0.1, 0.2, 0.35].forEach((slope) => {
+       for (const slope of [-0.35, -0.2, -0.1, 0, 0.1, 0.2, 0.35]) {
         const grid = [];
         for (let i = 0; i < topCount; i++) {
           const gx = centreCx + off + (i - (topCount - 1) / 2) * p;
@@ -450,7 +450,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
           positions = grid;
           pitch = p;
         }
-       });
+       }
       }
     });
     const used = new Set();
