@@ -426,26 +426,23 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
           const gx = centreCx + off + (i - (bottomCount - 1) / 2) * p;
           grid.push({ x: gx, y: rowY(bottomY) + yOff + slope * (gx - centreCx) });
         }
-        let score = 0;
-        const taken = new Set();
-        [...contacts]
-          .sort((a, b) => b.area - a.area)
-          .forEach((c) => {
-            let bestDist = p * 0.85;
-            let best = -1;
-            grid.forEach((pos, i) => {
-              if (taken.has(i)) return;
-              const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
-              if (dist < bestDist) {
-                bestDist = dist;
-                best = i;
-              }
-            });
-            if (best >= 0) {
-              taken.add(best);
-              score += 10 - bestDist / p;
-            }
+        const gridPairs = [];
+        contacts.forEach((c, ci) => {
+          grid.forEach((pos, pi) => {
+            const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
+            if (dist < p * 0.9) gridPairs.push({ ci, pi, dist });
           });
+        });
+        gridPairs.sort((a, b) => a.dist - b.dist);
+        const takenPos = new Set();
+        const takenContact = new Set();
+        let score = 0;
+        gridPairs.forEach(({ ci, pi, dist }) => {
+          if (takenPos.has(pi) || takenContact.has(ci)) return;
+          takenPos.add(pi);
+          takenContact.add(ci);
+          score += 100 - dist / p;
+        });
         if (score > bestGridScore) {
           bestGridScore = score;
           positions = grid;
