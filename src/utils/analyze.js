@@ -313,10 +313,15 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     }
   }
 
-  const contactCandidates = [
-    ...goldCluster,
-    ...findBlobs(darkMask, "socket"),
-  ].sort((a, b) => b.area - a.area);
+  // if gold contacts already cover most of the expected count,
+  // dark spots are insert/shadow, not extra contacts
+  const darkBlobs =
+    expectedPins > 0 && goldCluster.length >= expectedPins * 0.6
+      ? []
+      : findBlobs(darkMask, "socket");
+  const contactCandidates = [...goldCluster, ...darkBlobs].sort(
+    (a, b) => b.area - a.area
+  );
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
