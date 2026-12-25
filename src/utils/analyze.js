@@ -391,6 +391,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   // count can never pass expected, and a shadow blob cannot
   // replace a missing contact without breaking the layout.
   let unmatchedContact = false;
+  const contactsBeforeLayout = contacts.length;
   if (expectedPins >= 9 && contacts.length >= 6 && contacts.length !== expectedPins) {
     const topCount = Math.ceil(expectedPins / 2);
     const bottomCount = Math.floor(expectedPins / 2);
@@ -871,6 +872,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       symmetry: pct(symmetry),
       goldBlobs: goldBlobs.length,
       goldCluster: goldCluster.length,
+      contactsBeforeLayout,
     },
   };
 }

@@ -1147,7 +1147,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                   </div>
                   <div><span>Confidence</span><strong>{result.confidence}%</strong></div>
                   <div><span>Sharpness</span><strong>{result.metrics.sharpness}%</strong></div>
-                  <div><span>Gold found</span><strong>{result.metrics.goldCluster} of {result.metrics.goldBlobs}</strong></div>
+                  <div><span>Gold found</span><strong>{result.metrics.goldCluster} cluster / {result.metrics.contactsBeforeLayout} kept</strong></div>
                 </div>
 
                 {result.contacts && result.contacts.length > 0 && (
