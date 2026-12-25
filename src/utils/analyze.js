@@ -360,14 +360,14 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
   // keep only the main packed cluster, background spots are not contacts
-  if (contacts.length >= 4) {
+  if (contacts.length >= 4 && (expectedPins === 0 || contacts.length > expectedPins + 2)) {
     const main = clusterOf(contacts);
     if (main.length >= 3 && main.length < contacts.length) {
       contacts.length = 0;
       contacts.push(...main);
     }
   }
-  if (contacts.length >= 6) {
+  if (contacts.length >= 6 && (expectedPins === 0 || contacts.length > expectedPins + 2)) {
     const medCx = [...contacts].sort((a, b) => a.cx - b.cx)[
       Math.floor(contacts.length / 2)
     ].cx;
