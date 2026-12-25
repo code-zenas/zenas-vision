@@ -337,7 +337,65 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       contacts.push(...main);
     }
   }
-  if (expectedPins > 0 && contacts.length > expectedPins) {
+  // match contacts to expected layout positions, one per position.
+  // count can never pass expected, and a shadow blob cannot
+  // replace a missing contact without breaking the layout.
+  let unmatchedContact = false;
+  if (expectedPins >= 9 && contacts.length >= 6) {
+    const topCount = Math.ceil(expectedPins / 2);
+    const bottomCount = Math.floor(expectedPins / 2);
+    const minCx = Math.min(...contacts.map((c) => c.cx));
+    const maxCx = Math.max(...contacts.map((c) => c.cx));
+    const sortedY = [...contacts].sort((a, b) => a.cy - b.cy);
+    const midY = (sortedY[0].cy + sortedY[sortedY.length - 1].cy) / 2;
+    const topY = contacts.filter((c) => c.cy <= midY);
+    const bottomY = contacts.filter((c) => c.cy > midY);
+    const rowY = (row) =>
+      row.length ? row.reduce((sum, c) => sum + c.cy, 0) / row.length : midY;
+    const positions = [];
+    for (let i = 0; i < topCount; i++) {
+      positions.push({
+        x: topCount === 1 ? (minCx + maxCx) / 2 : minCx + ((maxCx - minCx) * i) / (topCount - 1),
+        y: rowY(topY),
+      });
+    }
+    for (let i = 0; i < bottomCount; i++) {
+      positions.push({
+        x:
+          bottomCount === 1
+            ? (minCx + maxCx) / 2
+            : minCx + ((maxCx - minCx) * (i + 0.5)) / bottomCount,
+        y: rowY(bottomY),
+      });
+    }
+    const pitch = Math.max(10, (maxCx - minCx) / Math.max(1, topCount - 1));
+    const used = new Set();
+    const matched = [];
+    [...contacts]
+      .sort((a, b) => b.area - a.area)
+      .forEach((c) => {
+        let best = -1;
+        let bestDist = pitch * 0.62;
+        positions.forEach((pos, i) => {
+          if (used.has(i)) return;
+          const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = i;
+          }
+        });
+        if (best >= 0) {
+          used.add(best);
+          matched.push(c);
+        } else {
+          unmatchedContact = true;
+        }
+      });
+    if (matched.length >= 6) {
+      contacts.length = 0;
+      contacts.push(...matched);
+    }
+  } else if (expectedPins > 0 && contacts.length > expectedPins) {
     const midCx = contacts.reduce((sum, c) => sum + c.cx, 0) / contacts.length;
     const midCy = contacts.reduce((sum, c) => sum + c.cy, 0) / contacts.length;
     contacts.sort(
@@ -490,7 +548,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   } else {
     const low = 0.035 * (settings.epoxySensitivity / 5);
     const high = 0.14 - (settings.epoxySensitivity - 5) * 0.012;
-    if (epoxyRatio < 0.01 || coverage > 0.8) epoxyLevel = "Not visible";
+    if (epoxyRatio < 0.018 || coverage > 0.8) epoxyLevel = "Not visible";
     else if (epoxyRatio < low) epoxyLevel = "Low";
     else if (epoxyRatio > high) epoxyLevel = "High";
     else epoxyLevel = "Normal";
@@ -563,7 +621,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const rowsOk =
       Math.abs(topRow.length - wantTop) <= 1 &&
       Math.abs(bottomRow.length - wantBottom) <= 1;
-    layoutOk = rowsOk && !spacingBad(topRow) && !spacingBad(bottomRow);
+    layoutOk = rowsOk && !spacingBad(topRow) && !spacingBad(bottomRow) && !unmatchedContact;
     checks.push({
       id: "layout", name: "Contact layout - two rows",
       status: layoutOk ? "pass" : "review",
