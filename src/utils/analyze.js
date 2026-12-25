@@ -198,7 +198,10 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const r = data[i * 4];
       const g = data[i * 4 + 1];
       const b = data[i * 4 + 2];
-      if (r > 105 && g > 70 && b < 165 && r > b + 55 && g > b + 28) {
+      const skinPixel =
+        r > 90 && g > 35 && b > 15 && r > g && g >= b &&
+        r - b > 22 && r - b < 100 && g - b < 48 && r - g < 78;
+      if (!skinPixel && r > 105 && g > 70 && b < 165 && r > b + 55 && g > b + 28) {
         goldMask.add(i);
       }
     }
@@ -243,8 +246,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
         count <= boxArea * 0.05 &&
         w >= 3 &&
         h >= 3 &&
-        w <= W * 0.12 &&
-        h <= W * 0.12 &&
+        w <= W * 0.2 &&
+        h <= W * 0.2 &&
         w / h >= 0.55 &&
         w / h <= 1.9 &&
         count / (w * h) >= 0.42
@@ -317,7 +320,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
-      (f) => Math.abs(c.cx - f.cx) < 13 && Math.abs(c.cy - f.cy) < 13
+      (f) => Math.abs(c.cx - f.cx) < 16 && Math.abs(c.cy - f.cy) < 16
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
@@ -472,7 +475,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   } else {
     const low = 0.035 * (settings.epoxySensitivity / 5);
     const high = 0.14 - (settings.epoxySensitivity - 5) * 0.012;
-    if (epoxyRatio < 0.004 || coverage > 0.8) epoxyLevel = "Not visible";
+    if (epoxyRatio < 0.01 || coverage > 0.8) epoxyLevel = "Not visible";
     else if (epoxyRatio < low) epoxyLevel = "Low";
     else if (epoxyRatio > high) epoxyLevel = "High";
     else epoxyLevel = "Normal";
