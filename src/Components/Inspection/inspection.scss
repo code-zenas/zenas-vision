@@ -837,3 +837,28 @@
   line-height: 1.5;
   font-weight: 600;
 }
+
+// plain result message
+.message-box {
+  background: rgba(31, 122, 224, 0.13);
+  border: 1px solid rgba(125, 190, 255, 0.4);
+  border-radius: 14px;
+  padding: 13px 15px;
+  margin-bottom: 14px;
+  display: grid;
+  gap: 4px;
+
+  strong {
+    font-size: 1.02rem;
+  }
+
+  span {
+    color: $muted;
+    line-height: 1.5;
+  }
+
+  &.bad {
+    background: rgba(255, 176, 32, 0.13);
+    border-color: rgba(255, 176, 32, 0.5);
+  }
+}

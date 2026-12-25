@@ -317,7 +317,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
-      (f) => Math.abs(c.cx - f.cx) < 10 && Math.abs(c.cy - f.cy) < 10
+      (f) => Math.abs(c.cx - f.cx) < 13 && Math.abs(c.cy - f.cy) < 13
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
@@ -525,6 +525,48 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     });
   });
 
+  // contact layout: two even rows for the selected profile.
+  // bent or missing contact breaks the row pattern.
+  let layoutOk = null;
+  if (expectedPins >= 9 && contacts.length >= 6) {
+    const sorted = [...contacts].sort((a, b) => a.cy - b.cy);
+    const midY = (sorted[0].cy + sorted[sorted.length - 1].cy) / 2;
+    const topRow = sorted.filter((c) => c.cy <= midY).sort((a, b) => a.cx - b.cx);
+    const bottomRow = sorted.filter((c) => c.cy > midY).sort((a, b) => a.cx - b.cx);
+    const wantTop = Math.ceil(expectedPins / 2);
+    const wantBottom = Math.floor(expectedPins / 2);
+    const spacingBad = (row) => {
+      if (row.length < 3) return false;
+      const gaps = [];
+      for (let i = 1; i < row.length; i++) gaps.push(row[i].cx - row[i - 1].cx);
+      const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+      return gaps.some((g) => g < avg * 0.55 || g > avg * 1.65);
+    };
+    const rowsOk =
+      Math.abs(topRow.length - wantTop) <= 1 &&
+      Math.abs(bottomRow.length - wantBottom) <= 1;
+    layoutOk = rowsOk && !spacingBad(topRow) && !spacingBad(bottomRow);
+    checks.push({
+      id: "layout", name: "Contact layout - two rows",
+      status: layoutOk ? "pass" : "review",
+      confidence: layoutOk ? 86 : 70,
+      detail: layoutOk
+        ? `Contacts sit in two even rows (${topRow.length} + ${bottomRow.length}). No bent or missing position seen.`
+        : `Rows are ${topRow.length} + ${bottomRow.length}, expected ${wantTop} + ${wantBottom} with even spacing. Check for bent, missing or misaligned contact.`,
+    });
+  }
+
+  // no part gate: no packed contact cluster means no part in photo
+  const noPart = contacts.length < 3;
+  if (noPart) {
+    checks.unshift({
+      id: "nopart", name: "Part detection",
+      status: "review",
+      confidence: 90,
+      detail: "No part detected in this photo. Frame the connector face in good light and retake.",
+    });
+  }
+
   // 8. insert face, cracks or damage show as messy detail
   const face = {
     x0: Math.round(box.x0 + (box.x1 - box.x0) * 0.2),
@@ -661,6 +703,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     pinCount,
     socketCount,
     shell: { left: shellLeft.label, right: shellRight.label },
+    noPart,
+    layoutOk,
     checks,
     boxes,
     metrics: {

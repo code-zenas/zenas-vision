@@ -1077,6 +1077,42 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                   </div>
                 )}
 
+                {result.noPart ? (
+                  <div className="message-box bad">
+                    <strong>No part detected in this photo.</strong>
+                    <span>
+                      Frame the connector face in good light, fill more of
+                      the frame, and retake.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="message-box">
+                    <strong>
+                      {result.contacts ? result.contacts.length : 0} contacts
+                      found
+                      {expectedPins
+                        ? ` of ${expectedPins} expected`
+                        : ""}
+                      .
+                    </strong>
+                    <span>
+                      {result.epoxyLevel === "Not visible"
+                        ? "No epoxy detected in this photo. "
+                        : `Epoxy: ${result.epoxyLevel}. `}
+                      {result.layoutOk === false
+                        ? "Contacts are not aligned properly - check for bent or missing contact. "
+                        : result.layoutOk
+                          ? "Contacts aligned in two even rows. "
+                          : ""}
+                      {result.shell &&
+                      (result.shell.left === "Clean" &&
+                        result.shell.right === "Clean")
+                        ? "Shell looks clean."
+                        : `Shell: left ${result.shell ? result.shell.left : "-"}, right ${result.shell ? result.shell.right : "-"} - check cleanliness.`}
+                    </span>
+                  </div>
+                )}
+
                 <div className={`verdict ${result.result}`}>
                   <strong>{RESULT_TEXT[result.result]}</strong>
                   <span>
