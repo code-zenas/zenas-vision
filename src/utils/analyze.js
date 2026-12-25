@@ -402,23 +402,59 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     const bottomY = contacts.filter((c) => c.cy > midY);
     const rowY = (row) =>
       row.length ? row.reduce((sum, c) => sum + c.cy, 0) / row.length : midY;
-    const positions = [];
-    for (let i = 0; i < topCount; i++) {
-      positions.push({
-        x: topCount === 1 ? (minCx + maxCx) / 2 : minCx + ((maxCx - minCx) * i) / (topCount - 1),
-        y: rowY(topY),
-      });
-    }
-    for (let i = 0; i < bottomCount; i++) {
-      positions.push({
-        x:
-          bottomCount === 1
-            ? (minCx + maxCx) / 2
-            : minCx + ((maxCx - minCx) * (i + 0.5)) / bottomCount,
-        y: rowY(bottomY),
-      });
-    }
-    const pitch = Math.max(20, (maxCx - minCx) / Math.max(1, topCount - 1));
+    // search grid pitch and offset for the best one-to-one fit
+    const centreCx =
+      contacts.reduce((sum, c) => sum + c.cx, 0) / contacts.length;
+    const basePitch = Math.max(
+      12,
+      (maxCx - minCx) / Math.max(1, topCount - 1)
+    );
+    let positions = [];
+    let pitch = basePitch;
+    let bestGridScore = -1e9;
+    [0.65, 0.75, 0.85, 0.95, 1.05].forEach((scale) => {
+      const p = basePitch * scale;
+      for (let off = -p; off <= p; off += p / 4) {
+        const grid = [];
+        for (let i = 0; i < topCount; i++) {
+          grid.push({
+            x: centreCx + off + (i - (topCount - 1) / 2) * p,
+            y: rowY(topY),
+          });
+        }
+        for (let i = 0; i < bottomCount; i++) {
+          grid.push({
+            x: centreCx + off + (i - (bottomCount - 1) / 2) * p,
+            y: rowY(bottomY),
+          });
+        }
+        let score = 0;
+        const taken = new Set();
+        [...contacts]
+          .sort((a, b) => b.area - a.area)
+          .forEach((c) => {
+            let bestDist = p * 0.62;
+            let best = -1;
+            grid.forEach((pos, i) => {
+              if (taken.has(i)) return;
+              const dist = Math.hypot(c.cx - pos.x, c.cy - pos.y);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+              }
+            });
+            if (best >= 0) {
+              taken.add(best);
+              score += 10 - bestDist / p;
+            }
+          });
+        if (score > bestGridScore) {
+          bestGridScore = score;
+          positions = grid;
+          pitch = p;
+        }
+      }
+    });
     const used = new Set();
     const matched = [];
     [...contacts]
