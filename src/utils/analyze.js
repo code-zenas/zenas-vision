@@ -874,6 +874,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       sharpness: pct(edgeDensity),
       coverage: pct(coverage),
       symmetry: pct(symmetry),
+      goldBlobs: goldBlobs.length,
+      goldCluster: goldCluster.length,
     },
   };
 }
