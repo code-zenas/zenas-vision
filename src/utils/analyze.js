@@ -10,6 +10,7 @@ function percentile(sorted, p) {
 }
 
 export function analyzeImage(canvas, part, settings, expectedPins = 0, options = {}) {
+  expectedPins = Number(expectedPins) || 0;
   const W = 720;
   const H = Math.max(120, Math.round((canvas.height / canvas.width) * W));
   const work = document.createElement("canvas");
