@@ -268,8 +268,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const near = groups.find((group) =>
         group.some(
           (f) =>
-            Math.abs(c.cx - f.cx) < W * 0.15 &&
-            Math.abs(c.cy - f.cy) < H * 0.16
+            Math.abs(c.cx - f.cx) < W * (expectedPins >= 9 ? 0.08 : 0.15) &&
+            Math.abs(c.cy - f.cy) < H * (expectedPins >= 9 ? 0.08 : 0.16)
         )
       );
       if (near) near.push(c);
@@ -280,7 +280,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     groups.forEach((group) => {
       const bw = Math.max(...group.map((c) => c.cx)) - Math.min(...group.map((c) => c.cx)) + 20;
       const bh = Math.max(...group.map((c) => c.cy)) - Math.min(...group.map((c) => c.cy)) + 20;
-      const score = group.length - (bw * bh) / 104000;
+      const score = group.length - (bw * bh) / 30000;
       if (score > bestScore) {
         bestScore = score;
         best = group;
@@ -349,7 +349,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   const dedupDist =
     expectedPins >= 9 && clusterWidth > 0
       ? Math.max(4, (clusterWidth / Math.ceil(expectedPins / 2)) * 0.32)
-      : 30;
+      : 55;
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
