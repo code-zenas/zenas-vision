@@ -316,7 +316,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   // if gold contacts already cover most of the expected count,
   // dark spots are insert/shadow, not extra contacts
   let darkBlobs =
-    expectedPins > 0 && goldCluster.length >= expectedPins * 0.6
+    goldCluster.length >= 6 &&
+    (expectedPins === 0 || goldCluster.length >= expectedPins * 0.6)
       ? []
       : findBlobs(darkMask, "socket");
   if (goldCluster.length >= 3) {
@@ -340,10 +341,21 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
   const contactCandidates = [...goldCluster, ...darkBlobs].sort(
     (a, b) => b.area - a.area
   );
+  const clusterWidth =
+    goldCluster.length >= 2
+      ? Math.max(...goldCluster.map((c) => c.cx)) -
+        Math.min(...goldCluster.map((c) => c.cx))
+      : 0;
+  const dedupDist =
+    expectedPins >= 9 && clusterWidth > 0
+      ? Math.max(5, (clusterWidth / Math.ceil(expectedPins / 2)) * 0.55)
+      : 12;
   const contacts = [];
   contactCandidates.forEach((c) => {
     const duplicate = contacts.some(
-      (f) => Math.abs(c.cx - f.cx) < 30 && Math.abs(c.cy - f.cy) < 30
+      (f) =>
+        Math.abs(c.cx - f.cx) < dedupDist &&
+        Math.abs(c.cy - f.cy) < dedupDist
     );
     if (!duplicate && contacts.length < 40) contacts.push(c);
   });
