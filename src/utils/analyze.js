@@ -701,8 +701,9 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       return gaps.some((g) => g < avg * 0.42 || g > avg * 1.9);
     };
     const rowsOk =
-      Math.abs(topRow.length - wantTop) <= 1 &&
-      Math.abs(bottomRow.length - wantBottom) <= 1;
+      contacts.length === expectedPins ||
+      (Math.abs(topRow.length - wantTop) <= 1 &&
+        Math.abs(bottomRow.length - wantBottom) <= 1);
     layoutOk =
       rowsOk &&
       !unmatchedContact &&
