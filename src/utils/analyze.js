@@ -698,7 +698,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       const gaps = [];
       for (let i = 1; i < row.length; i++) gaps.push(row[i].cx - row[i - 1].cx);
       const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
-      return gaps.some((g) => g < avg * 0.55 || g > avg * 1.65);
+      return gaps.some((g) => g < avg * 0.42 || g > avg * 1.9);
     };
     const rowsOk =
       Math.abs(topRow.length - wantTop) <= 1 &&
