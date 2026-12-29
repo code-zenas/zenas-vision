@@ -19,8 +19,8 @@ function drawMultiple() {
   const ctx = canvas.getContext("2d");
 
   const bench = ctx.createLinearGradient(0, 0, 1260, 620);
-  bench.addColorStop(0, "#1a2a44");
-  bench.addColorStop(1, "#101c30");
+  bench.addColorStop(0, "#33261a");
+  bench.addColorStop(1, "#211710");
   ctx.fillStyle = bench;
   ctx.fillRect(0, 0, 1260, 620);
   ctx.strokeStyle = "rgba(125,190,255,0.07)";
@@ -38,8 +38,8 @@ function drawMultiple() {
     ctx.fill();
     // shell
     const shell = ctx.createLinearGradient(cx - 150, 150, cx + 150, 390);
-    shell.addColorStop(0, "#41597c");
-    shell.addColorStop(1, "#1d2f49");
+    shell.addColorStop(0, "#8a7a66");
+    shell.addColorStop(1, "#57493a");
     ctx.fillStyle = shell;
     roundRect(ctx, cx - 150, 150, 300, 240, 28);
     ctx.fill();
@@ -99,7 +99,7 @@ function drawMultiple() {
   onePart(1035, "normal", true);
 
   // loose bits near the third part
-  ctx.fillStyle = "#e8f2ff";
+  ctx.fillStyle = "#f3e9dc";
   [[842, 470], [880, 520], [1210, 480]].forEach(([x, y]) => {
     ctx.beginPath();
     ctx.arc(x, y, 8, 0, Math.PI * 2);
@@ -118,8 +118,8 @@ export function drawDemoSample(kind) {
 
   // bench mat
   const bench = ctx.createLinearGradient(0, 0, 960, 600);
-  bench.addColorStop(0, "#1a2a44");
-  bench.addColorStop(1, "#101c30");
+  bench.addColorStop(0, "#33261a");
+  bench.addColorStop(1, "#211710");
   ctx.fillStyle = bench;
   ctx.fillRect(0, 0, 960, 600);
   ctx.strokeStyle = "rgba(125,190,255,0.07)";
@@ -140,9 +140,9 @@ export function drawDemoSample(kind) {
 
   // connector housing
   const shell = ctx.createLinearGradient(280, 140, 680, 440);
-  shell.addColorStop(0, "#41597c");
+  shell.addColorStop(0, "#8a7a66");
   shell.addColorStop(0.5, "#54402c");
-  shell.addColorStop(1, "#1d2f49");
+  shell.addColorStop(1, "#57493a");
   ctx.shadowColor = "rgba(0,0,0,0.55)";
   ctx.shadowBlur = 34;
   ctx.shadowOffsetY = 16;
@@ -157,7 +157,7 @@ export function drawDemoSample(kind) {
   ctx.stroke();
 
   // top latch
-  ctx.fillStyle = "#354e70";
+  ctx.fillStyle = "#6e5d4a";
   roundRect(ctx, 408, 116, 144, 44, 12);
   ctx.fill();
   ctx.strokeStyle = "rgba(160,210,255,0.35)";
@@ -191,15 +191,15 @@ export function drawDemoSample(kind) {
     ctx.strokeStyle = "#e6d3b8";
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, 308, 14, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#3d5a80";
+    ctx.fillStyle = "#7d6a54";
     ctx.beginPath(); ctx.arc(x, 308, 5, 0, Math.PI * 2); ctx.fill();
   }
 
   // housing screws
   [[306, 166], [654, 166], [306, 414], [654, 414]].forEach(([x, y]) => {
-    ctx.fillStyle = "#93a9c4";
+    ctx.fillStyle = "#c4ae97";
     ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#42597a";
+    ctx.strokeStyle = "#6e5d4a";
     ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); ctx.stroke();
   });
@@ -264,7 +264,7 @@ export function drawDemoSample(kind) {
 
   if (kind === "fod") {
     // wire clipping, metal shavings and dust near the part
-    ctx.strokeStyle = "#d7e5f5";
+    ctx.strokeStyle = "#e6d3b8";
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(120, 470);
@@ -281,7 +281,7 @@ export function drawDemoSample(kind) {
       [768, 470], [210, 520], [820, 520], [96, 380], [876, 250],
     ];
     specks.forEach(([x, y], i) => {
-      ctx.fillStyle = i % 2 ? "#e8f2ff" : "#1d140c";
+      ctx.fillStyle = i % 2 ? "#f3e9dc" : "#1d140c";
       ctx.beginPath();
       ctx.arc(x, y, 8 + (i % 3) * 3, 0, Math.PI * 2);
       ctx.fill();
