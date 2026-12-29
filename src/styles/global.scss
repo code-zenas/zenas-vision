@@ -14,7 +14,7 @@ body {
   font-family: "Segoe UI", Inter, system-ui, -apple-system, Arial, sans-serif;
   background:
     radial-gradient(900px 520px at 85% -10%, rgba(201, 123, 61, 0.28), transparent 60%),
-    radial-gradient(760px 480px at -10% 110%, rgba(20, 90, 180, 0.2), transparent 60%),
+    radial-gradient(760px 480px at -10% 110%, rgba(56, 42, 30, 0.2, transparent 60%),
     linear-gradient(160deg, $navy-900, $navy-950 70%);
   color: $ink;
   min-height: 100vh;
@@ -41,7 +41,7 @@ a {
   justify-content: center;
   gap: 8px;
   border: 1px solid $line;
-  background: rgba(16, 41, 74, 0.85);
+  background: rgba(56, 42, 30, 0.85;
   color: $ink;
   border-radius: 12px;
   padding: 10px 16px;
@@ -136,7 +136,7 @@ a {
   font-weight: 700;
   letter-spacing: 0.04em;
   border: 1px solid $line;
-  background: rgba(16, 41, 74, 0.8);
+  background: rgba(56, 42, 30, 0.8;
   color: $muted;
   white-space: nowrap;
 

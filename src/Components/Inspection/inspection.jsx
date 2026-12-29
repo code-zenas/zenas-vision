@@ -668,9 +668,9 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
         <div className="kpi donut-card">
           <svg viewBox="0 0 100 100" className="donut" aria-label="Result mix">
             <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(125,190,255,0.14)" strokeWidth="13" />
-            {donut(stats.pass, "#2fd48c", 0)}
-            {donut(stats.review, "#ffb340", passLen)}
-            {donut(stats.fail, "#ff5d6c", passLen + reviewLen)}
+            {donut(stats.pass, "#7fb069", 0)}
+            {donut(stats.review, "#e0a458", passLen)}
+            {donut(stats.fail, "#d96c5f", passLen + reviewLen)}
           </svg>
           <div>
             <span>Result mix</span>
