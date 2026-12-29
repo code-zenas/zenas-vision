@@ -38,8 +38,8 @@ function drawMultiple() {
     ctx.fill();
     // shell
     const shell = ctx.createLinearGradient(cx - 150, 150, cx + 150, 390);
-    shell.addColorStop(0, "#8a7a66");
-    shell.addColorStop(1, "#57493a");
+    shell.addColorStop(0, "#7a7f87");
+    shell.addColorStop(1, "#3d4148");
     ctx.fillStyle = shell;
     roundRect(ctx, cx - 150, 150, 300, 240, 28);
     ctx.fill();
@@ -140,9 +140,9 @@ export function drawDemoSample(kind) {
 
   // connector housing
   const shell = ctx.createLinearGradient(280, 140, 680, 440);
-  shell.addColorStop(0, "#8a7a66");
+  shell.addColorStop(0, "#7a7f87");
   shell.addColorStop(0.5, "#54402c");
-  shell.addColorStop(1, "#57493a");
+  shell.addColorStop(1, "#3d4148");
   ctx.shadowColor = "rgba(0,0,0,0.55)";
   ctx.shadowBlur = 34;
   ctx.shadowOffsetY = 16;
@@ -157,7 +157,7 @@ export function drawDemoSample(kind) {
   ctx.stroke();
 
   // top latch
-  ctx.fillStyle = "#6e5d4a";
+  ctx.fillStyle = "#565b63";
   roundRect(ctx, 408, 116, 144, 44, 12);
   ctx.fill();
   ctx.strokeStyle = "rgba(160,210,255,0.35)";
@@ -191,15 +191,15 @@ export function drawDemoSample(kind) {
     ctx.strokeStyle = "#e6d3b8";
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, 308, 14, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#7d6a54";
+    ctx.fillStyle = "#6a6f76";
     ctx.beginPath(); ctx.arc(x, 308, 5, 0, Math.PI * 2); ctx.fill();
   }
 
   // housing screws
   [[306, 166], [654, 166], [306, 414], [654, 414]].forEach(([x, y]) => {
-    ctx.fillStyle = "#c4ae97";
+    ctx.fillStyle = "#b8bcc2";
     ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#6e5d4a";
+    ctx.strokeStyle = "#565b63";
     ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); ctx.stroke();
   });
