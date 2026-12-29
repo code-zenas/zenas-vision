@@ -1,28 +1,27 @@
-// brand colors from the logo
-$navy-950: #040d1d;
-$navy-900: #071426;
-$navy-800: #0b1e38;
-$navy-700: #10294a;
-$blue-500: #1f7ae0;
-$blue-400: #3ea6ff;
-$cyan-300: #7dd7ff;
-$ink: #eaf3ff;
-$muted: #93a9c4;
-$faint: #5f7694;
-$line: rgba(125, 190, 255, 0.16);
-$panel: rgba(13, 32, 58, 0.72);
-$green: #2fd48c;
-$amber: #ffb340;
-$red: #ff5d6c;
-$radius: 18px;
-$shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+// warm professional colors, copper and cream on charcoal brown
+$navy-950: #17110c;
+$navy-900: #1f1710;
+$navy-800: #2a1f16;
+$navy-700: #382a1e;
+$blue-500: #c97b3d;
+$blue-400: #e09a55;
+$cyan-300: #e8b07d;
+$ink: #f3e9dc;
+$muted: #c4ae97;
+$faint: #9a8468;
+$line: rgba(232, 176, 125, 0.18);
+$panel: rgba(42, 31, 22, 0.78);
+$green: #7fb069;
+$amber: #e0a458;
+$red: #d96c5f;
+$radius: 14px;
+$shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
 
 @mixin panel {
   background: $panel;
   border: 1px solid $line;
   border-radius: $radius;
   box-shadow: $shadow;
-  backdrop-filter: blur(14px);
 }
 
 @mixin label {

@@ -14,7 +14,7 @@
   flex-direction: column;
   gap: 28px;
   padding: 24px 18px;
-  background: rgba(5, 15, 30, 0.82);
+  background: rgba(26, 19, 13, 0.82);
   border-right: 1px solid $line;
   backdrop-filter: blur(14px);
 
@@ -26,7 +26,7 @@
 
     img {
       width: 52px;
-      filter: drop-shadow(0 8px 16px rgba(31, 122, 224, 0.45));
+      filter: drop-shadow(0 8px 16px rgba(201, 123, 61, 0.45));
     }
 
     strong {
@@ -75,9 +75,9 @@
 
       &.active {
         color: #fff;
-        background: linear-gradient(135deg, rgba(31, 122, 224, 0.85), rgba(11, 95, 192, 0.65));
-        border-color: rgba(125, 215, 255, 0.5);
-        box-shadow: 0 10px 24px rgba(31, 122, 224, 0.32);
+        background: linear-gradient(135deg, rgba(201, 123, 61, 0.85), rgba(11, 95, 192, 0.65));
+        border-color: rgba(232, 176, 125, 0.5);
+        box-shadow: 0 10px 24px rgba(201, 123, 61, 0.32);
       }
     }
   }
@@ -103,7 +103,7 @@
         place-items: center;
         font-weight: 800;
         color: #fff;
-        background: linear-gradient(135deg, $blue-400, #0b5fc0);
+        background: linear-gradient(135deg, $blue-400, #a8642f);
       }
 
       strong {

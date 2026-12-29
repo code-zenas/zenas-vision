@@ -13,7 +13,7 @@ body {
 body {
   font-family: "Segoe UI", Inter, system-ui, -apple-system, Arial, sans-serif;
   background:
-    radial-gradient(900px 520px at 85% -10%, rgba(31, 122, 224, 0.28), transparent 60%),
+    radial-gradient(900px 520px at 85% -10%, rgba(201, 123, 61, 0.28), transparent 60%),
     radial-gradient(760px 480px at -10% 110%, rgba(20, 90, 180, 0.2), transparent 60%),
     linear-gradient(160deg, $navy-900, $navy-950 70%);
   color: $ink;
@@ -50,7 +50,7 @@ a {
   transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 
   &:hover:not(:disabled) {
-    border-color: rgba(125, 215, 255, 0.55);
+    border-color: rgba(232, 176, 125, 0.55);
     transform: translateY(-1px);
   }
 
@@ -60,15 +60,15 @@ a {
   }
 
   &.primary {
-    background: linear-gradient(135deg, $blue-500, #0b5fc0);
-    border-color: rgba(125, 215, 255, 0.6);
-    box-shadow: 0 10px 26px rgba(31, 122, 224, 0.4);
+    background: linear-gradient(135deg, $blue-500, #a8642f);
+    border-color: rgba(232, 176, 125, 0.6);
+    box-shadow: 0 10px 26px rgba(201, 123, 61, 0.4);
   }
 
   &.good {
-    background: rgba(47, 212, 140, 0.14);
-    border-color: rgba(47, 212, 140, 0.5);
-    color: #8df0c2;
+    background: rgba(127, 176, 105, 0.14);
+    border-color: rgba(127, 176, 105, 0.5);
+    color: #b5d99c;
   }
 
   &.warn {
@@ -78,9 +78,9 @@ a {
   }
 
   &.bad {
-    background: rgba(255, 93, 108, 0.13);
-    border-color: rgba(255, 93, 108, 0.5);
-    color: #ffabb3;
+    background: rgba(217, 108, 95, 0.13);
+    border-color: rgba(217, 108, 95, 0.5);
+    color: #eda79c;
   }
 
   &.selected {
@@ -107,7 +107,7 @@ a {
   input,
   select,
   textarea {
-    background: rgba(4, 13, 29, 0.75);
+    background: rgba(23, 17, 12, 0.75);
     border: 1px solid $line;
     border-radius: 12px;
     color: $ink;
@@ -117,7 +117,7 @@ a {
 
     &:focus {
       border-color: $blue-400;
-      box-shadow: 0 0 0 3px rgba(62, 166, 255, 0.22);
+      box-shadow: 0 0 0 3px rgba(224, 154, 85, 0.22);
     }
   }
 
@@ -141,9 +141,9 @@ a {
   white-space: nowrap;
 
   &.pass {
-    color: #8df0c2;
-    border-color: rgba(47, 212, 140, 0.55);
-    background: rgba(47, 212, 140, 0.12);
+    color: #b5d99c;
+    border-color: rgba(127, 176, 105, 0.55);
+    background: rgba(127, 176, 105, 0.12);
   }
 
   &.review {
@@ -153,15 +153,15 @@ a {
   }
 
   &.fail {
-    color: #ffabb3;
-    border-color: rgba(255, 93, 108, 0.55);
-    background: rgba(255, 93, 108, 0.12);
+    color: #eda79c;
+    border-color: rgba(217, 108, 95, 0.55);
+    background: rgba(217, 108, 95, 0.12);
   }
 
   &.info {
     color: $cyan-300;
-    border-color: rgba(125, 215, 255, 0.5);
-    background: rgba(62, 166, 255, 0.12);
+    border-color: rgba(232, 176, 125, 0.5);
+    background: rgba(224, 154, 85, 0.12);
   }
 }
 
@@ -170,8 +170,8 @@ a {
   left: 50%;
   bottom: 26px;
   transform: translateX(-50%);
-  background: rgba(7, 20, 38, 0.96);
-  border: 1px solid rgba(125, 215, 255, 0.5);
+  background: rgba(31, 23, 16, 0.96);
+  border: 1px solid rgba(232, 176, 125, 0.5);
   color: $ink;
   padding: 12px 20px;
   border-radius: 999px;
@@ -200,7 +200,7 @@ a {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(62, 166, 255, 0.35);
+  background: rgba(224, 154, 85, 0.35);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-track {

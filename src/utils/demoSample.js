@@ -33,7 +33,7 @@ function drawMultiple() {
 
   const onePart = (cx, epoxyKind, dirty) => {
     // cable
-    ctx.fillStyle = "#22344f";
+    ctx.fillStyle = "#4a3826";
     roundRect(ctx, cx - 32, 380, 64, 170, 14);
     ctx.fill();
     // shell
@@ -48,7 +48,7 @@ function drawMultiple() {
     roundRect(ctx, cx - 150, 150, 300, 240, 28);
     ctx.stroke();
     // face
-    ctx.fillStyle = "#16263f";
+    ctx.fillStyle = "#2a1f16";
     roundRect(ctx, cx - 118, 182, 236, 142, 18);
     ctx.fill();
     // pins and sockets
@@ -58,9 +58,9 @@ function drawMultiple() {
       ctx.beginPath(); ctx.arc(x, 222, 12, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.75)";
       ctx.beginPath(); ctx.arc(x - 4, 218, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#0a1526";
+      ctx.fillStyle = "#1d140c";
       ctx.beginPath(); ctx.arc(x, 282, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#c8d6e8";
+      ctx.strokeStyle = "#e6d3b8";
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(x, 282, 12, 0, Math.PI * 2); ctx.stroke();
     }
@@ -132,7 +132,7 @@ export function drawDemoSample(kind) {
   }
 
   // cable coming in from the bottom
-  ctx.fillStyle = "#22344f";
+  ctx.fillStyle = "#4a3826";
   roundRect(ctx, 438, 430, 84, 170, 18);
   ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,0.08)";
@@ -141,7 +141,7 @@ export function drawDemoSample(kind) {
   // connector housing
   const shell = ctx.createLinearGradient(280, 140, 680, 440);
   shell.addColorStop(0, "#41597c");
-  shell.addColorStop(0.5, "#2c405f");
+  shell.addColorStop(0.5, "#54402c");
   shell.addColorStop(1, "#1d2f49");
   ctx.shadowColor = "rgba(0,0,0,0.55)";
   ctx.shadowBlur = 34;
@@ -165,7 +165,7 @@ export function drawDemoSample(kind) {
   ctx.stroke();
 
   // cavity face
-  ctx.fillStyle = "#16263f";
+  ctx.fillStyle = "#2a1f16";
   roundRect(ctx, 318, 178, 324, 190, 22);
   ctx.fill();
   ctx.strokeStyle = "rgba(125,190,255,0.28)";
@@ -186,9 +186,9 @@ export function drawDemoSample(kind) {
     ctx.fillStyle = "rgba(255,255,255,0.75)";
     ctx.beginPath(); ctx.arc(x - 4, 223, 3.4, 0, Math.PI * 2); ctx.fill();
     // socket
-    ctx.fillStyle = "#0a1526";
+    ctx.fillStyle = "#1d140c";
     ctx.beginPath(); ctx.arc(x, 308, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#c8d6e8";
+    ctx.strokeStyle = "#e6d3b8";
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, 308, 14, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = "#3d5a80";
@@ -281,7 +281,7 @@ export function drawDemoSample(kind) {
       [768, 470], [210, 520], [820, 520], [96, 380], [876, 250],
     ];
     specks.forEach(([x, y], i) => {
-      ctx.fillStyle = i % 2 ? "#e8f2ff" : "#0a1526";
+      ctx.fillStyle = i % 2 ? "#e8f2ff" : "#1d140c";
       ctx.beginPath();
       ctx.arc(x, y, 8 + (i % 3) * 3, 0, Math.PI * 2);
       ctx.fill();

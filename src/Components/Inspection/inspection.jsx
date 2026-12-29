@@ -3,6 +3,7 @@ import { PART_TYPES, PART_PROFILES, DEMO_SAMPLES } from "../../data/parts";
 import { analyzeImage } from "../../utils/analyze";
 import { drawDemoSample } from "../../utils/demoSample";
 import { findParts, cropPart } from "../../utils/multiPart";
+import { trackPart } from "../../utils/partTrack";
 import "./inspection.scss";
 
 const RESULT_TEXT = {
@@ -66,6 +67,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
   const [error, setError] = useState("");
   const [focusView, setFocusView] = useState(true);
   const [zoom, setZoom] = useState(1);
+  const [tracked, setTracked] = useState(null);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -537,13 +539,41 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
   useEffect(() => {
     if (!cameraOn) {
       setLightWarning("");
+      setTracked(null);
       return undefined;
     }
     let lastFrame = null;
     let steadyCount = 0;
+    let smoothBox = null;
+    let lostCount = 0;
     const timer = setInterval(() => {
       const video = videoRef.current;
       if (!video || !video.videoWidth) return;
+
+      // step 1: detect and track the part, like face tracking.
+      // counting and defect checks only run after capture.
+      const found = trackPart(video, expectedPins);
+      if (found) {
+        lostCount = 0;
+        if (smoothBox) {
+          const mix = (a, b) => a + (b - a) * 0.45;
+          smoothBox = {
+            x: mix(smoothBox.x, found.box.x),
+            y: mix(smoothBox.y, found.box.y),
+            w: mix(smoothBox.w, found.box.w),
+            h: mix(smoothBox.h, found.box.h),
+          };
+        } else {
+          smoothBox = found.box;
+        }
+        setTracked({ ...found, box: smoothBox });
+      } else {
+        lostCount++;
+        if (lostCount >= 3) {
+          smoothBox = null;
+          setTracked(null);
+        }
+      }
       const c = document.createElement("canvas");
       c.width = 64;
       c.height = 40;
@@ -582,7 +612,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
     }, 600);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cameraOn, autoCapture, zoom]);
+  }, [cameraOn, autoCapture, zoom, expectedPins]);
 
   const step = result ? 4 : imageUrl ? 3 : cameraOn ? 2 : 1;
   const partBox = result ? result.boxes.find((b) => b.kind === "part") : null;
@@ -650,7 +680,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
       </section>
 
       <ol className="steps">
-        {["Select part", "Capture image", "Run checks", "Disposition"].map((name, i) => (
+        {["Detect part", "Capture image", "Count + checks", "Disposition"].map((name, i) => (
           <li key={name} className={step === i + 1 ? "active" : step > i + 1 ? "done" : ""}>
             <span>{i + 1}</span> {name}
           </li>
@@ -691,10 +721,34 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
               </div>
             )}
 
-            {cameraOn && (
+            {cameraOn && !tracked && (
               <span className="live-focus">
-                <em>Part area - tap to focus</em>
+                <em>Searching for part - show the connector face</em>
               </span>
+            )}
+            {cameraOn && tracked && (
+              <>
+                <span
+                  className="track-box"
+                  style={{
+                    left: `${tracked.box.x * 100}%`,
+                    top: `${tracked.box.y * 100}%`,
+                    width: `${tracked.box.w * 100}%`,
+                    height: `${tracked.box.h * 100}%`,
+                  }}
+                >
+                  <em>
+                    Part tracked - {tracked.count} contacts seen
+                  </em>
+                </span>
+                {tracked.dots.map((dot, i) => (
+                  <span
+                    key={i}
+                    className="track-dot"
+                    style={{ left: `${dot.x * 100}%`, top: `${dot.y * 100}%` }}
+                  />
+                ))}
+              </>
             )}
             {result && !multi && focusView && partBox && (
               <span

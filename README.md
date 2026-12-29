@@ -12,7 +12,9 @@ disposition for the lot.
 ## Features
 
 - Operator sign-in screen
-- Live camera capture (front/back camera switch, zoom, tap to focus),
+- Live part tracking first, like face tracking: camera finds and follows
+  the connector with a box and contact dots before capture. Then live
+  camera capture (front/back camera switch, zoom, tap to focus),
   photo upload, and demo
   samples for trying the station without a part in hand
 - Part types: M-Series connector, cable assembly, pin contact, socket
