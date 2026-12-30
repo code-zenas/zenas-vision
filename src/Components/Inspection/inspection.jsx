@@ -616,6 +616,12 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
 
   const step = result ? 4 : imageUrl ? 3 : cameraOn ? 2 : 1;
   const partBox = result ? result.boxes.find((b) => b.kind === "part") : null;
+  // track box must follow the same mirror and zoom as the video
+  const trackX = (x, w = 0) => {
+    const shown = settings.mirrorCamera ? 1 - x - w : x;
+    return 0.5 + (shown - 0.5) * zoom;
+  };
+  const trackY = (y) => 0.5 + (y - 0.5) * zoom;
   const donut = (value, color, offset) => {
     const total = Math.max(1, stats.total);
     const len = (value / total) * 251.2;
@@ -731,10 +737,10 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                 <span
                   className="track-box"
                   style={{
-                    left: `${tracked.box.x * 100}%`,
-                    top: `${tracked.box.y * 100}%`,
-                    width: `${tracked.box.w * 100}%`,
-                    height: `${tracked.box.h * 100}%`,
+                    left: `${trackX(tracked.box.x, tracked.box.w) * 100}%`,
+                    top: `${trackY(tracked.box.y) * 100}%`,
+                    width: `${tracked.box.w * zoom * 100}%`,
+                    height: `${tracked.box.h * zoom * 100}%`,
                   }}
                 >
                   <em>
@@ -745,7 +751,10 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                   <span
                     key={i}
                     className="track-dot"
-                    style={{ left: `${dot.x * 100}%`, top: `${dot.y * 100}%` }}
+                    style={{
+                      left: `${trackX(dot.x) * 100}%`,
+                      top: `${trackY(dot.y) * 100}%`,
+                    }}
                   />
                 ))}
               </>
