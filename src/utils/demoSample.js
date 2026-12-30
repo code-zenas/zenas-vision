@@ -19,11 +19,11 @@ function drawMultiple() {
   const ctx = canvas.getContext("2d");
 
   const bench = ctx.createLinearGradient(0, 0, 1260, 620);
-  bench.addColorStop(0, "#1a2a44");
-  bench.addColorStop(1, "#101c30");
+  bench.addColorStop(0, "#33291f");
+  bench.addColorStop(1, "#2a211a");
   ctx.fillStyle = bench;
   ctx.fillRect(0, 0, 1260, 620);
-  ctx.strokeStyle = "rgba(125,190,255,0.07)";
+  ctx.strokeStyle = "rgba(230,200,160,0.07)";
   for (let x = 0; x <= 1260; x += 48) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 620); ctx.stroke();
   }
@@ -118,11 +118,11 @@ export function drawDemoSample(kind) {
 
   // bench mat
   const bench = ctx.createLinearGradient(0, 0, 960, 600);
-  bench.addColorStop(0, "#1a2a44");
-  bench.addColorStop(1, "#101c30");
+  bench.addColorStop(0, "#33291f");
+  bench.addColorStop(1, "#2a211a");
   ctx.fillStyle = bench;
   ctx.fillRect(0, 0, 960, 600);
-  ctx.strokeStyle = "rgba(125,190,255,0.07)";
+  ctx.strokeStyle = "rgba(230,200,160,0.07)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= 960; x += 48) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke();
