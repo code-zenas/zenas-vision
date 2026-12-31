@@ -549,7 +549,7 @@
   font-size: 0.9rem;
 }
 
-// numbered pin / socket markers
+// small pin / socket dots, no labels
 .viewport .contact-marker {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -584,6 +584,9 @@
   }
 
   .contact-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 0.8rem;
     color: $muted;
     border: 1px solid $line;
@@ -591,8 +594,19 @@
     border-radius: 999px;
     padding: 5px 10px;
 
-    strong {
-      color: #ffd166;
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+
+      &.pin {
+        background: #ffd166;
+      }
+
+      &.socket {
+        background: #9db38a;
+      }
     }
   }
 }

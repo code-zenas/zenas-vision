@@ -498,8 +498,8 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       : c.cy > box.y0 + ((box.y1 - box.y0) * 2) / 3 ? "bottom" : "middle";
     return row === "middle" && col === "centre" ? "centre" : `${row}-${col}`;
   };
-  const contactList = contacts.map((c, i) => ({
-    label: `P${i + 1}`,
+  // small dots only, no P1/P2 labels
+  const contactList = contacts.map((c) => ({
     kind: c.kind,
     x: c.cx / W,
     y: c.cy / H,
@@ -589,7 +589,7 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
     detail:
       contacts.length === 0
         ? "No pins or sockets could be picked out. Move closer, straighten the angle and add light."
-        : `${contacts.length} contacts detected in total, marked P1-P${contacts.length} on the image.` +
+        : `${contacts.length} contacts detected in total, marked with small dots on the image.` +
           (expected
             ? contacts.length === expected
               ? ` Matches the expected ${expected}.`

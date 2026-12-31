@@ -797,9 +797,9 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
 
             {result &&
               result.contacts &&
-              result.contacts.map((contact) => (
+              result.contacts.map((contact, i) => (
                 <span
-                  key={contact.label}
+                  key={i}
                   className={`contact-marker ${contact.kind}`}
                   style={{
                     left: `${
@@ -815,7 +815,7 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                         : contact.y) * 100
                     }%`,
                   }}
-                  title={`${contact.label} - ${contact.zone}`}
+                  title={`${contact.kind === "pin" ? "Pin" : "Socket"} contact - ${contact.zone}`}
                 />
               ))}
 
@@ -1219,9 +1219,10 @@ export default function Inspection({ history, settings, user, addRecord, toast, 
                       Contact positions ({side.toLowerCase()})
                     </span>
                     <div className="contact-chips">
-                      {result.contacts.map((contact) => (
-                        <span key={contact.label} className="contact-chip">
-                          <strong>{contact.label}</strong> - {contact.zone}
+                      {result.contacts.map((contact, i) => (
+                        <span key={i} className="contact-chip">
+                          <i className={`dot ${contact.kind}`} />
+                          {contact.zone}
                         </span>
                       ))}
                     </div>
