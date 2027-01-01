@@ -705,11 +705,13 @@ export function analyzeImage(canvas, part, settings, expectedPins = 0, options =
       contacts.length === expectedPins ||
       (Math.abs(topRow.length - wantTop) <= 1 &&
         Math.abs(bottomRow.length - wantBottom) <= 1);
+    // spacing check runs even when count matches: 12 found with
+    // one bent or shifted contact is not a good layout
     layoutOk =
       rowsOk &&
       !unmatchedContact &&
-      (contacts.length === expectedPins ||
-        (!spacingBad(topRow) && !spacingBad(bottomRow)));
+      !spacingBad(topRow) &&
+      !spacingBad(bottomRow);
     checks.push({
       id: "layout", name: "Contact layout - two rows",
       status: layoutOk ? "pass" : "review",
